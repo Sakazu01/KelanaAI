@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Nav from "../../components/Nav";
-import RequireAuth from "../RequireAuth";
-import ChatSidebar from "../../components/ChatSidebar";
-import TripProposalCard from "../../components/TripProposalCard";
-import Markdown from "../../components/Markdown";
-import { authFetch } from "../lib/auth";
-import { API_BASE } from "../lib/api";
-import { parseTripProposal } from "../lib/itinerary";
-import type { ConversationMessage, ConversationSummary } from "../lib/types";
+import AppRail from "@/components/layout/AppRail";
+import { useAuth } from "@/components/auth/AuthProvider";
+import RequireAuth from "@/components/auth/RequireAuth";
+import ChatSidebar from "@/components/chat/ChatSidebar";
+import { DestinationCards, PhotoFan } from "@/components/landing/Destinations";
+import PlacePanel from "@/components/chat/PlacePanel";
+import TripProposalCard from "@/components/chat/TripProposalCard";
+import Markdown from "@/components/ui/Markdown";
+import SourceList from "@/components/ui/SourceList";
+import { authFetch } from "@/lib/auth";
+import { CHAT_ID_KEY } from "@/lib/chat";
+import { DRAFT_KEY } from "@/lib/destinations";
+import { parseTripProposal } from "@/lib/itinerary";
+import type { ConversationMessage, ConversationSummary } from "@/lib/types";
 
 type Phase = "idle" | "asking" | "error";
 
@@ -34,21 +39,46 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-const STORAGE_KEY = "kelana_chat_conversation_id";
+const SUGGESTIONS = [
+  "What documents do I need for a Japan visa?",
+  "What should I pack for Japan in December?",
+  "IMEI rules when bringing a phone into Indonesia",
+  "3 relaxing days in Bali",
+];
+// Short labels keep the chips on one row; the full question is what gets sent.
+const CHIPS = ["🛂 Japan visa documents", "🧳 Packing for Japan in December", "📱 Indonesia IMEI rules", "🌴 3 relaxing days in Bali"];
+
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+/** What a visitor typed in the landing search bar, as a ready-to-send question. */
+function readDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    return d ? `Plan a ${d.days}-day trip to ${d.destination} with a budget of USD ${d.budget}` : "";
+  } catch {
+    return ""; // server render, blocked storage or bad JSON
+  }
+}
+
 export default function ChatPage() {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(readDraft);
+
+  // The draft is in the composer now; drop it once signed in.
+  useEffect(() => {
+    if (user) sessionStorage.removeItem(DRAFT_KEY);
+  }, [user]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // null = automatic: shown on wide screens once there is something to list.
+  const [historyOpen, setHistoryOpen] = useState<boolean | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Sidebar list of every past conversation (backend returns them newest-first).
@@ -61,7 +91,7 @@ export default function ChatPage() {
 
   // Resume the last-opened conversation on first load (if any).
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(CHAT_ID_KEY);
     if (!stored) return;
     const id = Number(stored);
     authFetch(`/api/v1/conversations/${id}/messages`)
@@ -71,7 +101,7 @@ export default function ChatPage() {
         setMessages(rows);
         if (rows[0]) setTitle(rows[0].content.slice(0, 60));
       })
-      .catch(() => window.localStorage.removeItem(STORAGE_KEY));
+      .catch(() => window.localStorage.removeItem(CHAT_ID_KEY));
   }, []);
 
   // Auto-scroll to the latest message on open and on every new message.
@@ -81,13 +111,13 @@ export default function ChatPage() {
 
   function startNewChat() {
     // Only resets the view - past conversations stay in the DB and the sidebar.
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(CHAT_ID_KEY);
     setConversationId(null);
     setTitle(null);
     setMessages([]);
     setPhase("idle");
     setError("");
-    setDrawerOpen(false);
+    setHistoryOpen(null);
   }
 
   async function deleteConversation(id: number) {
@@ -103,7 +133,7 @@ export default function ChatPage() {
   }
 
   function openConversation(id: number) {
-    setDrawerOpen(false);
+    setHistoryOpen(null);
     if (id === conversationId) return;
     setPhase("idle");
     setError("");
@@ -113,7 +143,7 @@ export default function ChatPage() {
         setConversationId(id);
         setMessages(rows);
         setTitle(rows[0]?.content.slice(0, 60) ?? null);
-        window.localStorage.setItem(STORAGE_KEY, String(id));
+        window.localStorage.setItem(CHAT_ID_KEY, String(id));
       })
       .catch(() => {
         setError("Couldn't load that conversation.");
@@ -146,7 +176,7 @@ export default function ChatPage() {
         const newId = (await created.json()).conversation_id as number;
         id = newId;
         setConversationId(newId);
-        window.localStorage.setItem(STORAGE_KEY, String(newId));
+        window.localStorage.setItem(CHAT_ID_KEY, String(newId));
         setConversations((prev) => [
           { id: newId, title: trimmed.slice(0, 60), created_at: new Date().toISOString() },
           ...prev,
@@ -157,6 +187,7 @@ export default function ChatPage() {
         method: "POST",
         body: JSON.stringify({ content: trimmed }),
       });
+      if (response.status === 429) throw new Error("Too many messages. Wait a minute and try again.");
       if (!response.ok) {
         throw new Error(`POST /api/v1/conversations/${id}/messages returned ${response.status}`);
       }
@@ -164,7 +195,12 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, aiMessage]);
       setPhase("idle");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      console.error(cause);
+      // Nothing was saved, so drop the bubble; the text goes back into the composer.
+      setMessages((prev) => prev.filter((m) => m.id !== optimisticUser.id));
+      const limited = cause instanceof Error && cause.message.startsWith("Too many");
+      setError(limited ? cause.message : "Your message didn't get a reply. Please try again.");
+      setInput(trimmed);
       setPhase("error");
     }
   }
@@ -173,159 +209,151 @@ export default function ChatPage() {
     conversations,
     activeId: conversationId,
     onSelect: openConversation,
-    onNewChat: startNewChat,
     onDelete: deleteConversation,
   };
 
+  const empty = messages.length === 0 && phase === "idle";
+
+  // One composer: centred under the greeting on a new chat, docked at the bottom after.
+  const composer = (
+    <form
+      className="w-full"
+      onSubmit={(e) => {
+        e.preventDefault();
+        send(input);
+      }}
+    >
+      <div className="flex items-end gap-2 rounded-3xl bg-[#151515] p-2 text-left text-white shadow-lg shadow-black/20 focus-within:ring-2 focus-within:ring-signal">
+        <span aria-hidden className="ml-1 grid size-9 shrink-0 place-items-center self-center rounded-full bg-white/10 text-sm">✈️</span>
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
+          rows={1}
+          maxLength={2000}
+          aria-label="Message"
+          placeholder="Try: cheap trip to Kyoto"
+          className="field-sizing-content max-h-40 w-full resize-none bg-transparent px-3 py-2 text-[15px] placeholder:text-white/60 focus:outline-none"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={phase === "asking" || !input.trim()}
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-paper transition hover:bg-white/85 disabled:opacity-30"
+        >
+          &#8593;
+        </button>
+      </div>
+    </form>
+  );
+
+  const historyClass =
+    historyOpen === true ? "flex" : historyOpen === false || conversations.length === 0 ? "hidden" : "hidden lg:flex";
+
+  function toggleHistory() {
+    const visible =
+      historyClass === "flex" || (historyClass !== "hidden" && window.matchMedia("(min-width: 1024px)").matches);
+    setHistoryOpen(!visible);
+  }
+
   return (
     <RequireAuth>
-      <main className="flex-1">
-        <Nav />
+      <main data-chat className="flex h-svh">
+        <div className="flex min-h-0 w-full overflow-hidden">
+          <AppRail onNewChat={startNewChat} onToggleHistory={toggleHistory} wide={historyOpen === true}>
+            <ChatSidebar {...sidebarProps} className={`${historyClass} mt-2 min-h-0 w-full flex-1 border-t border-line pt-3`} />
+          </AppRail>
 
-        <div className="mx-auto flex w-full max-w-6xl gap-6 px-4 pt-24 sm:px-6">
-          <ChatSidebar
-            {...sidebarProps}
-            className="sticky top-24 hidden h-[calc(100vh-7rem)] md:flex"
-          />
+          <section className={`m-2 flex min-w-0 flex-1 flex-col sm:m-3 ${empty ? "" : "glass overflow-hidden"}`}>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8">
+              {empty ? (
+                <div className="mx-auto flex min-h-full max-w-6xl flex-col justify-center py-8 text-center">
+                  <div className="glass mx-auto w-full max-w-3xl px-4 py-7">
+                  <PhotoFan />
+                  <p className="rise mt-3 text-sm text-paper/80">Welcome to Kelana AI{user?.name ? `, ${user.name}` : ""}</p>
+                  <h1 className="rise mt-1 text-3xl font-semibold tracking-tight [--delay:100ms]">
+                    Plan smarter. Travel better.
+                  </h1>
+                  <p className="rise mx-auto mt-2 max-w-sm text-sm leading-relaxed text-paper/80 [--delay:150ms]">
+                    From quick weekend escapes to dream vacations, get a personal plan in seconds.
+                  </p>
+                  <div className="rise mx-auto mt-6 w-full max-w-xl [--delay:250ms]">{composer}</div>
+                  <div className="rise mt-5 flex flex-wrap justify-center gap-2 [--delay:350ms]">
+                    {SUGGESTIONS.map((suggestion, i) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => send(suggestion)}
+                        className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-paper/70 transition hover:-translate-y-0.5 hover:shadow"
+                      >
+                        {CHIPS[i]}
+                      </button>
+                    ))}
+                  </div>
+                  </div>
+                  <DestinationCards onPick={(name) => send(`Plan a 5-day solo trip to ${name} with a budget of USD 1500`)} />
+                </div>
+              ) : (
+                <div className="mx-auto max-w-3xl space-y-8 py-8">
+                  <h1 className="sr-only">{title ?? "Conversation"}</h1>
+                  {messages.map((m) => {
+                    if (m.role === "user") {
+                      return (
+                        <article key={m.id} className="ml-auto w-fit max-w-[85%] rounded-3xl bg-deep px-5 py-3">
+                          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</p>
+                        </article>
+                      );
+                    }
+                    const { proposal, cleaned } = parseTripProposal(m.content);
+                    return (
+                      <article key={m.id}>
+                        <Markdown>{cleaned}</Markdown>
 
-          {drawerOpen && (
-            <div className="fixed inset-0 z-30 md:hidden">
-              <button
-                type="button"
-                aria-label="Close conversations"
-                onClick={() => setDrawerOpen(false)}
-                className="absolute inset-0 bg-black/60"
-              />
-              <div className="absolute left-0 top-0 flex h-full w-72 flex-col border-r border-line bg-deep p-4 pt-24">
-                <ChatSidebar {...sidebarProps} className="h-full w-full" />
-              </div>
+                        {proposal && <TripProposalCard proposal={proposal} messageId={m.id} />}
+
+                        <SourceList sources={m.source_details ?? []} />
+
+                        <div className="mt-2 flex items-center gap-4">
+                          <CopyButton text={cleaned} />
+                          <p className="text-[11px] text-mist">{formatTime(m.created_at)}</p>
+                        </div>
+                      </article>
+                    );
+                  })}
+
+                  {phase === "asking" && (
+                    <p role="status" className="animate-pulse text-sm text-mist">
+                      Thinking…
+                    </p>
+                  )}
+
+                  {phase === "error" && (
+                    <p role="alert" className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm text-signal">
+                      {error}
+                    </p>
+                  )}
+
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+
+            {!empty && <div className="mx-auto w-full max-w-3xl px-4 pt-2">{composer}</div>}
+            <p className="px-4 py-2 text-center text-[11px] text-paper/80">
+              KelanaAI can be wrong. Check visa and customs rules with official sources.
+            </p>
+          </section>
+
+          {!empty && (
+            <div className="hidden py-3 pr-3 lg:flex">
+              <PlacePanel messages={messages} onAsk={send} />
             </div>
           )}
-
-          <section className="min-w-0 flex-1 pb-16">
-            <div className="mx-auto max-w-3xl">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="rounded-full border border-line px-3 py-1.5 font-board text-[10px] font-semibold uppercase tracking-[0.14em] text-paper/70 transition hover:border-signal/40 hover:text-signal md:hidden"
-                >
-                  Chats
-                </button>
-                <p className="font-board text-[10px] font-semibold uppercase tracking-[0.28em] text-signal">
-                  Assistant
-                </p>
-              </div>
-              <h1 className="mt-3 truncate font-display text-3xl font-extrabold uppercase tracking-tight sm:text-4xl">
-                {title ?? "New conversation"}
-              </h1>
-
-              <div className="mt-10 space-y-4">
-                {messages.map((m) => {
-                  const { proposal, cleaned } =
-                    m.role === "assistant"
-                      ? parseTripProposal(m.content)
-                      : { proposal: null, cleaned: m.content };
-                  return (
-                    <article
-                      key={m.id}
-                      className={`rounded-xl border px-6 py-5 ${
-                        m.role === "user"
-                          ? "ml-auto max-w-[85%] border-signal/30 bg-signal/10"
-                          : "border-line bg-panel/50"
-                      }`}
-                    >
-                      {m.role === "assistant" ? (
-                        <Markdown>{cleaned}</Markdown>
-                      ) : (
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-paper/90">
-                          {cleaned}
-                        </p>
-                      )}
-
-                      {proposal && <TripProposalCard proposal={proposal} />}
-
-                      {m.sources && m.sources.length > 0 && (
-                        <div className="mt-4 border-t border-line/60 pt-3">
-                          <p className="font-board text-[10px] font-semibold uppercase tracking-[0.2em] text-mist">
-                            Source{m.sources.length > 1 ? "s" : ""}
-                          </p>
-                          <ul className="mt-1.5 space-y-1">
-                            {m.sources.map((s) => (
-                              <li key={s} className="font-board text-xs tracking-[0.04em] text-paper/70">
-                                &#9636; {s}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      <div className="mt-2 flex items-center gap-4">
-                        <p className="font-board text-[10px] tracking-[0.1em] text-mist">
-                          {formatTime(m.created_at)}
-                        </p>
-                        {m.role === "assistant" && <CopyButton text={cleaned} />}
-                      </div>
-                    </article>
-                  );
-                })}
-
-                {phase === "asking" && (
-                  <article className="rounded-xl border border-line bg-panel/50 px-6 py-5">
-                    <p className="text-sm text-mist">
-                      KelanaAI is typing
-                      <span className="animate-pulse">…</span>
-                    </p>
-                  </article>
-                )}
-
-                {phase === "error" && (
-                  <div className="rounded-xl border border-signal/40 bg-signal/10 px-6 py-6">
-                    <p className="font-display text-lg font-semibold text-signal">
-                      Couldn&apos;t reach the chat
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-paper/80">
-                      {error}. Check that FastAPI is running on{" "}
-                      <code className="font-board text-signal">{API_BASE}</code>.
-                    </p>
-                  </div>
-                )}
-
-                <div ref={bottomRef} />
-              </div>
-
-              <form
-                className="mt-10"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send(input);
-                }}
-              >
-                <div className="flex gap-3">
-                  <textarea
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        send(input);
-                      }
-                    }}
-                    rows={2}
-                    placeholder="Plan a family trip to Japan…"
-                    className="w-full resize-none rounded-xl border border-line bg-panel/70 px-4 py-3 text-sm text-paper placeholder:text-mist/60 focus:border-signal/50 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={phase === "asking" || !input.trim()}
-                    className="shrink-0 rounded-lg bg-signal px-5 py-2.5 font-board text-[12px] font-semibold uppercase tracking-[0.16em] text-ink transition hover:bg-signal/85 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Send
-                  </button>
-                </div>
-              </form>
-            </div>
-          </section>
         </div>
       </main>
     </RequireAuth>

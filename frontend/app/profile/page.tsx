@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import Board from "../../components/Board";
-import Nav from "../../components/Nav";
-import { authFetch } from "../lib/auth";
-import { useAuth } from "../AuthProvider";
-import RequireAuth from "../RequireAuth";
-import { API_BASE } from "../lib/api";
-import type { Trip } from "../lib/types";
+import Board from "@/components/ui/Board";
+import Nav from "@/components/layout/Nav";
+import { authFetch } from "@/lib/auth";
+import { useAuth } from "@/components/auth/AuthProvider";
+import RequireAuth from "@/components/auth/RequireAuth";
+import { API_BASE } from "@/lib/api";
+import type { Trip } from "@/lib/types";
 
 type Phase = "loading" | "done" | "error";
 

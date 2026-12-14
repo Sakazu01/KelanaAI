@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey, JSON
 from sqlalchemy.sql import func
 from database import Base
 
@@ -15,4 +15,5 @@ class Trip(Base):
     reccomendation_transport = Column(String, nullable=False)
     travel_style             = Column(String, nullable=True)
     ai_recommendation        = Column(Text, nullable=True)
+    sources                  = Column(JSON, nullable=True)  # details of the documents behind the plan
     created_at               = Column(DateTime, server_default=func.now())

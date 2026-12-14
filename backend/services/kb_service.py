@@ -10,9 +10,9 @@ available; we call `retrieve` and do the generation step ourselves with Bedrock.
 """
 
 import os
-import re
 
 import boto3
+from botocore.config import Config
 from dotenv import load_dotenv
 
 from services.bedrock_service import AWS_REGION, MODEL_ID, get_bedrock_client
@@ -35,7 +35,8 @@ _GROUNDED_PROMPT = (
 
 def get_agent_client():
     """boto3 client for the Bedrock Agent Runtime (Retrieve lives here)."""
-    return boto3.client("bedrock-agent-runtime", region_name=AWS_REGION)
+    config = Config(connect_timeout=5, read_timeout=15, retries={"total_max_attempts": 2})
+    return boto3.client("bedrock-agent-runtime", region_name=AWS_REGION, config=config)
 
 
 def _source_name(location: dict) -> str:

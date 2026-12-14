@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Nav from "../../components/Nav";
-import TripCard from "../../components/TripCard";
-import RequireAuth from "../RequireAuth";
-import { authFetch } from "../lib/auth";
-import { API_BASE } from "../lib/api";
-import type { Trip } from "../lib/types";
+import Nav from "@/components/layout/Nav";
+import TripCard from "@/components/trip/TripCard";
+import RequireAuth from "@/components/auth/RequireAuth";
+import { authFetch } from "@/lib/auth";
+import { API_BASE } from "@/lib/api";
+import type { Trip } from "@/lib/types";
 
 type Phase = "loading" | "done" | "error";
 
@@ -82,7 +82,7 @@ export default function TripHistory() {
               No trips yet
             </p>
             <Link
-              href="/#plan"
+              href="/chat"
               className="mt-5 inline-block rounded-lg border border-signal/50 px-5 py-2.5 font-board text-[12px] font-semibold uppercase tracking-[0.16em] text-signal transition hover:bg-signal hover:text-ink"
             >
               Plan your first trip

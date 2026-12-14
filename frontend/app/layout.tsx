@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Archivo, Geist, IBM_Plex_Mono } from "next/font/google";
+import { DM_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
-import AuthProvider from "./AuthProvider";
-import Logo from "../components/Logo";
+import AuthProvider from "@/components/auth/AuthProvider";
+import Logo from "@/components/layout/Logo";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: ["600", "800"],
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
 });
 
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "600"],
 });
 
 const SITE_URL =
@@ -49,49 +42,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${geistSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${dmSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-night font-sans text-paper">
         <AuthProvider>{children}</AuthProvider>
 
-        <footer className="mt-auto border-t border-line bg-deep">
-          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 sm:flex-row sm:items-start sm:justify-between">
-            <div className="max-w-xs">
-              <p className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight text-paper">
-                <Logo className="h-7 w-7 shrink-0" />
-                <span>
-                  Kelana<span className="text-signal">AI</span>
-                </span>
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-mist">
-                Itineraries written by Amazon Bedrock, priced against the budget
-                you actually have.
-              </p>
-            </div>
-
-            <nav aria-label="Footer">
-              <p className="font-board text-[10px] font-semibold uppercase tracking-[0.2em] text-mist">
-                Elsewhere
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                <li>
-                  <Link
-                    className="text-paper/80 transition hover:text-signal focus-visible:text-signal focus-visible:outline-none"
-                    href="/#plan"
-                  >
-                    Plan a trip
-                  </Link>
-                </li>
-              </ul>
-            </nav>
-          </div>
-
-          <div className="border-t border-line/60">
-            <p className="mx-auto max-w-6xl px-6 py-5 font-board text-[11px] tracking-[0.1em] text-mist">
-              © {new Date().getFullYear()} KelanaAI · Alkademi AI Native
-              Bootcamp
-            </p>
-          </div>
+        <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-xs text-mist">
+          <p className="flex items-center gap-2">
+            <Logo className="h-3 w-auto shrink-0" />
+            © {new Date().getFullYear()} Kelana AI
+          </p>
+          <Link className="transition hover:text-signal" href="/chat">
+            Plan a trip
+          </Link>
         </footer>
       </body>
     </html>

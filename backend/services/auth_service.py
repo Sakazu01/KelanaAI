@@ -21,9 +21,10 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "15"))
 if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is not set")
 if len(SECRET_KEY) < 32:
-    logging.getLogger(__name__).warning(
-        "JWT_SECRET_KEY is %d chars; use at least 32 for HS256", len(SECRET_KEY)
-    )
+    # A short HS256 secret can be brute-forced offline from any one token.
+    if os.getenv("ENV") != "development":
+        raise RuntimeError("JWT_SECRET_KEY must be at least 32 characters")
+    logging.getLogger(__name__).warning("JWT_SECRET_KEY is shorter than 32 characters")
 
 # auto_error=False so a missing header raises our own 401, not a bare 403 -
 # 401 (not authenticated) and 403 (authenticated but not allowed) mean
@@ -34,6 +35,8 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 def verify_password(password: str, hashed: str) -> bool:
+    if len(password.encode()) > 72:  # bcrypt raises above this
+        return False
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 def create_access_token(user_id: int) -> str:
@@ -42,6 +45,14 @@ def create_access_token(user_id: int) -> str:
         "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+def user_id_from_token(token: str) -> int:
+    """The user id of a valid, unexpired token. Raises jwt.PyJWTError or ValueError."""
+    payload = jwt.decode(
+        token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]}
+    )
+    return int(payload["sub"])
+
 
 @dataclass(frozen=True)
 class CurrentUser:
@@ -55,9 +66,8 @@ def get_current_user(
     if credentials is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
     try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = int(payload["sub"])
-    except jwt.PyJWTError:
+        user_id = user_id_from_token(credentials.credentials)
+    except (jwt.PyJWTError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     db = SessionLocal()

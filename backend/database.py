@@ -20,6 +20,15 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False)
 # Base = All ORM models inherit from this
 Base = declarative_base()
 
+def get_db():
+    """FastAPI dependency: one session per request, always closed."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 # Create all tables
 
 def init_db() -> None:

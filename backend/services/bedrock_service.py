@@ -1,6 +1,7 @@
 import os
 
 import boto3
+from botocore.config import Config
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -9,7 +10,6 @@ load_dotenv()
 # Configuration
 # ---------------------------------------------------------
 
-AWS_BEARER_TOKEN_BEDROCK: str | None = os.getenv("AWS_BEARER_TOKEN_BEDROCK")
 AWS_REGION: str = os.getenv("AWS_REGION", "ap-southeast-2")
 MODEL_ID: str = os.getenv("MODEL_ID", "amazon.nova-lite-v1:0")
 
@@ -26,119 +26,63 @@ TRAVEL_PLANNER_PROMPT = (
     "Give the answer with markdown format."
 )
 
+# One attempt with a bounded wait, so a stuck call becomes an error the user can retry.
+_CLIENT_CONFIG = Config(connect_timeout=5, read_timeout=30, retries={"total_max_attempts": 1})
+_MAX_OUTPUT_TOKENS = 5000  # Nova Lite's ceiling; long plans must not be cut before the trip block
+
+
 def get_bedrock_client():
     """
     Build and return a boto3 Bedrock Runtime client.
+
+    boto3 authenticates with AWS_BEARER_TOKEN_BEDROCK when it is set, otherwise
+    with the usual AWS access key.
     """
-    client = boto3.client(
-        service_name="bedrock-runtime",
-        region_name=AWS_REGION,
+    return boto3.client(service_name="bedrock-runtime", region_name=AWS_REGION, config=_CLIENT_CONFIG)
+
+
+def _converse(messages: list[dict], system: str | None = None) -> str:
+    """One Converse call: [{"role", "content": str}] in, reply text out."""
+    response = get_bedrock_client().converse(
+        modelId=MODEL_ID,
+        messages=[{"role": m["role"], "content": [{"text": m["content"]}]} for m in messages],
+        system=[{"text": system}] if system else [],
+        inferenceConfig={"maxTokens": _MAX_OUTPUT_TOKENS},
     )
-    return client
+    return response["output"]["message"]["content"][0]["text"]
+
 
 def get_ai_recommendation(
     destination: str,
     days: int,
     budget: float,
     travel_style: str,
+    documents: str = "",
+    rules: str = "",
 ) -> str:
     """
-    Call Amazon Bedrock with the travel-planner prompt and return the
-    AI-generated itinerary as a plain string.
-
-    Args:
-        destination:  City / country the traveller is visiting.
-        days:         Length of the trip in days.
-        budget:       Total trip budget in USD.
-        travel_style: Trip category, e.g. Backpacker / Standard / Luxury.
-
-    Returns:
-        The model's text response.
-
-    Raises:
-        ValueError: If required environment variables are missing.
-        botocore.exceptions.ClientError: Propagated from boto3 / Bedrock on API errors.
+    Plan an itinerary from the form's fields, grounded in `documents` (a
+    <dokumen> block) under `rules`. Errors from Bedrock are propagated.
     """
-    if not AWS_BEARER_TOKEN_BEDROCK:
-        raise ValueError("AWS_BEARER_TOKEN_BEDROCK environment variable is missing")
-    if not MODEL_ID:
-        raise ValueError("MODEL_ID environment variable is missing")
-
-    prompt: str = TRAVEL_PLANNER_PROMPT.format(
-        days=days,
-        destination=destination,
-        budget=budget,
-        travel_style=travel_style,
+    prompt = TRAVEL_PLANNER_PROMPT.format(
+        days=days, destination=destination, budget=budget, travel_style=travel_style
     )
-
-    client = get_bedrock_client()
-
-    # Use the Converse API - works across all Nova / Titan / Claude models
-    response = client.converse(
-        modelId=MODEL_ID,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "text": prompt
-                    }
-                ]
-            }
-        ]
-    )
-
-    return response["output"]["message"]["content"][0]["text"]
+    if documents:
+        prompt = f"{documents}\n\n{prompt}"
+    return _converse([{"role": "user", "content": prompt}], system=rules or None)
 
 
 def ask_base_model(question: str) -> str:
-    """
-    Ask the foundation model a free-form question with NO retrieval / knowledge base.
-
-    Used side-by-side with kb_service.ask_knowledge_base() to show the difference
-    between a plain base-model answer and a document-grounded (RAG) answer.
-    """
-    if not AWS_BEARER_TOKEN_BEDROCK:
-        raise ValueError("AWS_BEARER_TOKEN_BEDROCK environment variable is missing")
-
-    client = get_bedrock_client()
-    response = client.converse(
-        modelId=MODEL_ID,
-        messages=[
-            {
-                "role": "user",
-                "content": [{"text": question}],
-            }
-        ],
-    )
-    return response["output"]["message"]["content"][0]["text"]
+    """The model alone, no documents - the baseline for the RAG comparison."""
+    return _converse([{"role": "user", "content": question}])
 
 
 def ask_conversation(messages: list[dict], context: str | None = None) -> str:
     """
-    Session 10/11 - context-aware chat, optionally grounded.
-
-    `messages` is the full conversation history, oldest first, each item
-    {"role": "user" | "assistant", "content": str}. Sending the whole thread
-    (instead of just the latest turn) is what lets the model answer follow-up
-    questions like "what about Day 2?" correctly.
-
-    `context`, when given, is passed as the Converse `system` prompt - session 11
-    uses it to carry the assistant's instructions plus retrieved Knowledge Base
-    passages, so one call has both memory and grounding.
+    Context-aware chat. `messages` is the recent history, oldest first; `context`
+    is the system prompt.
     """
-    if not AWS_BEARER_TOKEN_BEDROCK:
-        raise ValueError("AWS_BEARER_TOKEN_BEDROCK environment variable is missing")
-
-    client = get_bedrock_client()
-    response = client.converse(
-        modelId=MODEL_ID,
-        messages=[
-            {"role": m["role"], "content": [{"text": m["content"]}]} for m in messages
-        ],
-        system=[{"text": context}] if context else [],
-    )
-    return response["output"]["message"]["content"][0]["text"]
+    return _converse(messages, system=context)
 
 
 if __name__ == "__main__":

@@ -1,16 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import Board from "../../../components/Board";
-import ItineraryDays from "../../../components/ItineraryDays";
-import Nav from "../../../components/Nav";
-import RequireAuth from "../../RequireAuth";
-import { authFetch } from "../../lib/auth";
-import { API_BASE } from "../../lib/api";
-import { parseItinerary } from "../../lib/itinerary";
-import type { Trip } from "../../lib/types";
+import ItineraryDays from "@/components/trip/ItineraryDays";
+import Markdown from "@/components/ui/Markdown";
+import Nav from "@/components/layout/Nav";
+import SourceList from "@/components/ui/SourceList";
+import RequireAuth from "@/components/auth/RequireAuth";
+import { authFetch } from "@/lib/auth";
+import { API_BASE } from "@/lib/api";
+import { DRAFT_KEY, findDestination, photoUrl } from "@/lib/destinations";
+import { parseItinerary } from "@/lib/itinerary";
+import type { Trip } from "@/lib/types";
+import { CHAT_ID_KEY } from "@/lib/chat";
 
 type Phase = "loading" | "done" | "error" | "not-found";
 
@@ -48,6 +52,8 @@ export default function TripDetail() {
   }, [id]);
 
   const days = parseItinerary(trip?.ai_recommendation ?? "");
+
+  const place = trip ? findDestination([trip.destination]) : undefined;
 
   return (
     <RequireAuth>
@@ -95,30 +101,76 @@ export default function TripDetail() {
         )}
 
         {phase === "done" && trip && (
-          <>
-            <p className="mt-8 font-board text-[10px] font-semibold uppercase tracking-[0.28em] text-signal">
-              {trip.category}
-              {trip.travel_style ? ` · ${trip.travel_style}` : ""}
-            </p>
-            <h1 className="mt-3 font-display text-4xl font-extrabold uppercase tracking-tight sm:text-5xl">
-              {trip.days} days in {trip.destination}
-            </h1>
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+            <div className="glass p-5 sm:p-7">
+              <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                {trip.days} days in {trip.destination}
+              </h1>
+              <ul aria-label="Trip details" className="mt-4 flex flex-wrap gap-2">
+                {[
+                  trip.travel_season,
+                  trip.travel_style,
+                  trip.category,
+                  `USD ${trip.budget.toLocaleString("en-US")}`,
+                  `USD ${trip.daily_budget.toLocaleString("en-US")} / day`,
+                  trip.reccomendation_transport,
+                ]
+                  .filter(Boolean)
+                  .map((chip, i) => (
+                    <li key={i} className="rounded-full border border-line bg-panel px-3 py-1.5 text-xs">
+                      {chip}
+                    </li>
+                  ))}
+              </ul>
 
-            <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
-              <Board label="Season" value={trip.travel_season} />
-              <Board label="Budget" value={`USD ${trip.budget.toLocaleString("en-US")}`} />
-              <Board label="Per day" value={`USD ${trip.daily_budget.toLocaleString("en-US")}`} />
-              <Board label="Getting around" value={trip.reccomendation_transport} />
-            </dl>
+              <h2 className="mt-8 text-lg font-semibold">
+                Itinerary{" "}
+                {days.length > 0 && <span className="text-sm font-normal text-mist">{days.length} days</span>}
+              </h2>
+              {days.length > 0 ? (
+                <ItineraryDays days={days} />
+              ) : trip.ai_recommendation ? (
+                <div className="mt-4">
+                  <Markdown>{trip.ai_recommendation}</Markdown>
+                </div>
+              ) : (
+                <p className="mt-4 rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-mist">
+                  No itinerary generated for this trip yet
+                </p>
+              )}
+              {trip.ai_recommendation && <SourceList sources={trip.sources ?? []} />}
+            </div>
 
-            {trip.ai_recommendation ? (
-              <ItineraryDays days={days} raw={trip.ai_recommendation} />
-            ) : (
-              <p className="mt-8 rounded-xl border border-dashed border-line px-6 py-10 text-center font-board text-[12px] uppercase tracking-[0.2em] text-mist">
-                No itinerary generated for this trip yet
-              </p>
-            )}
-          </>
+            <aside className="glass p-3 lg:sticky lg:top-4">
+              {place && (
+                <>
+                  <Image
+                    src={photoUrl(place.photo, 800, 600)}
+                    alt={place.name}
+                    width={800}
+                    height={600}
+                    unoptimized
+                    className="aspect-4/3 w-full rounded-2xl object-cover"
+                  />
+                  <p className="px-1 pt-3 text-sm leading-relaxed text-mist">{place.blurb}</p>
+                </>
+              )}
+              <Link
+                href="/chat"
+                onClick={() => {
+                  // Start a fresh chat with this trip typed into the composer.
+                  localStorage.removeItem(CHAT_ID_KEY);
+                  sessionStorage.setItem(
+                    DRAFT_KEY,
+                    JSON.stringify({ destination: trip.destination, days: trip.days, budget: trip.budget }),
+                  );
+                }}
+                className="mt-3 flex justify-center rounded-xl bg-[#151515] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-black/80"
+              >
+                Refine this plan in chat
+              </Link>
+            </aside>
+          </div>
         )}
       </section>
     </main>

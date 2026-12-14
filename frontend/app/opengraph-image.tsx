@@ -15,18 +15,19 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 96,
-          background: "#0a1a30",
-          color: "#fffcf5",
+          background: "#151515",
+          color: "#f7f2e6",
           fontFamily: "sans-serif",
         }}
       >
-        <svg width="96" height="96" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#10253f" />
+        <svg width="240" height="96" viewBox="164 210 424 170">
           <path
-            d="M16 3 L21 11 L29 16 L21 21 L16 29 L11 21 L3 16 L11 11 Z"
-            fill="#ffb020"
+            d="M187 267 L503 233 C545 229 565 250 565 281 C565 314 543 334 508 338 L293 356"
+            fill="none"
+            stroke="#f7f2e6"
+            strokeWidth="42"
+            strokeLinecap="round"
           />
-          <circle cx="16" cy="16" r="2.4" fill="#10253f" />
         </svg>
         <div
           style={{
@@ -37,7 +38,7 @@ export default function Image() {
             letterSpacing: "-0.03em",
           }}
         >
-          Kelana<span style={{ color: "#ffb020" }}>AI</span>
+          Kelana AI
         </div>
         <div
           style={{

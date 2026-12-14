@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Field, { control } from "../../components/Field";
-import Nav from "../../components/Nav";
-import { useAuth } from "../AuthProvider";
+import Field, { control } from "@/components/ui/Field";
+import Nav from "@/components/layout/Nav";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { CHAT_ID_KEY } from "@/lib/chat";
 
 export default function LoginPage() {
   const { user, status, login } = useAuth();
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (status === "ready" && user) router.replace("/");
+    if (status === "ready" && user) router.replace("/chat");
   }, [status, user, router]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -25,7 +26,8 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(email, password);
-      router.push("/");
+      localStorage.removeItem(CHAT_ID_KEY); // open on the welcome screen
+      router.push("/chat");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -47,7 +49,7 @@ export default function LoginPage() {
 
         <form
           onSubmit={onSubmit}
-          className="mt-8 flex flex-col gap-5 rounded-2xl bg-paper p-7 text-ink shadow-2xl shadow-black/50 sm:p-9"
+          className="mt-8 flex flex-col gap-5 rounded-2xl border border-line bg-panel p-7 text-paper shadow-xl shadow-black/5 sm:p-9"
         >
           <Field id="email" label="Email">
             <input
@@ -82,7 +84,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 font-board text-[13px] font-semibold uppercase tracking-[0.16em] text-paper transition hover:bg-ink/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-3 rounded-full bg-paper px-7 py-4 font-board text-[13px] font-semibold uppercase tracking-[0.16em] text-ink transition hover:bg-paper/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? "Logging in" : "Log in"}
           </button>

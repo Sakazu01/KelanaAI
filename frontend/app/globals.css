@@ -1,31 +1,99 @@
 @import "tailwindcss";
 
 @theme {
-  /* Night flight: departure-board amber on passport navy, ticket stock white. */
-  --color-night: #0a1a30;
-  --color-deep: #050d19;
-  --color-panel: #10253f;
-  --color-line: #1e3a5c;
-  --color-signal: #ffb020;
-  --color-paper: #fffcf5;
-  --color-ink: #0a1a30;
-  --color-mist: #8fa6c4;
+  /* Light editorial. Token names are historical: night = page, paper = text,
+     ink = text on a `paper` or `signal` fill. */
+  --color-night: #f7f9fc;
+  --color-deep: #edf1f8;
+  --color-panel: #ffffff;
+  --color-line: #dfe5ef;
+  --color-signal: #2453b8;
+  --color-paper: #14213a;
+  --color-ink: #ffffff;
+  --color-mist: #5b6880;
 
-  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
-  --font-board: var(--font-plex-mono), ui-monospace, monospace;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-board: var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-night);
+  /* Soft sky and sunset tints, so plain pages aren't flat white. */
+  background:
+    radial-gradient(60rem 40rem at 0% 0%, #dbe8ff 0%, transparent 70%),
+    radial-gradient(50rem 36rem at 100% 25%, #ffe6d6 0%, transparent 70%),
+    radial-gradient(60rem 40rem at 30% 100%, #dcf1ee 0%, transparent 70%),
+    var(--color-night);
+  background-attachment: fixed;
   color: var(--color-paper);
+}
+
+/* Unlayered so these beat the utility classes already on headings and labels:
+   light serif headings, no forced caps on buttons and labels. */
+.font-display {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.font-board {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+/* Landing entrance. Stagger with `[--delay:…]`; skipped for reduced motion. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(1.25rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s) both; }
+}
+
+/* The landing page and every signed-in screen share one sharp beach photo. */
+body:has([data-rail], [data-chat], [data-landing]) {
+  background:
+    url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2400&q=80") center / cover,
+    #fbf6ee;
+  background-attachment: fixed;
+}
+/* Clear glass: light tint and soft blur, so the photo still reads through. */
+.glass,
+body:has([data-rail]) main > section {
+  border: 1px solid rgb(255 255 255 / 0.75);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 16px 40px -16px rgb(20 33 58 / 0.3);
+}
+body:has([data-rail]) main > section {
+  margin-block: 1.5rem;
+  padding-block: 1.75rem;
+}
+body:has([data-rail], [data-chat]) .font-display {
+  font-family: var(--font-board);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Room for the signed-in side rail (the chat window carries its own). */
+body:has([data-rail]) {
+  padding-left: 3.5rem;
+}
+@media (min-width: 64rem) {
+  body:has([data-rail]) {
+    padding-left: 15rem;
+  }
+}
+
+/* Chat and the visitor landing page are one full screen, without a footer. */
+body:has([data-chat], [data-landing]) > footer {
+  display: none;
 }
 
 /* Boarding-pass perforation: dashed rule with a notch punched out of each edge.
    The notches are filled with the page colour the card sits on. */
 .tear {
   position: relative;
-  border-top: 2px dashed color-mix(in srgb, var(--color-ink) 20%, transparent);
+  border-top: 2px dashed var(--color-line);
 }
 .tear::before,
 .tear::after {
