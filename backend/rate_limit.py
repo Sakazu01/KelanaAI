@@ -34,6 +34,6 @@ def account_key(request: Request) -> str:
         return client_ip(request)
 
 
-# ponytail: in-memory store, so the limit is per-replica (currently ~2x the
+# shortcut: in-memory store, so the limit is per-replica (currently ~2x the
 # stated number). Move to storage_uri="redis://..." if that matters.
 limiter = Limiter(key_func=client_ip)

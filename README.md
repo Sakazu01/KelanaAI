@@ -3,7 +3,7 @@
 Asisten wisata Indonesia berbasis AI untuk turis asing dan domestik. Jawaban soal
 visa, bea cukai, dan aturan daerah diambil dari dokumen resmi (RAG sendiri:
 Amazon Titan + pgvector) dengan sumbernya, lalu rencana perjalanan bisa disimpan
-sebagai trip. Peta kode: [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md).
+sebagai trip.
 
 Berjalan sama di Windows, macOS, dan Linux.
 
@@ -164,79 +164,24 @@ pesan chat) dan pencarian dokumen tidak ikut dites.
 
 ## Deploy
 
-Database di Neon, backend di FastAPI Cloud, frontend di Vercel. Urutannya:
-DB dulu, lalu backend, lalu frontend, terakhir sambungkan CORS.
+Database di Neon; backend dan frontend di Vercel, sebagai dua project dari repo yang sama.
 
-### 1. PostgreSQL di Neon
-
-1. Buat project di [neon.tech](https://neon.tech), pilih region terdekat.
-2. Salin connection string (pakai endpoint **Pooled connection**), bentuknya:
-   `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require`
-3. Jalankan skema ke Neon dari mesin kamu:
-
-   ```bash
-   cd backend
-   DATABASE_URL="postgresql://...neon.../neondb?sslmode=require" python migrate.py
-   ```
-
-   (Di PowerShell: `$env:DATABASE_URL="..."; python migrate.py`.) Tabel juga
-   otomatis dibuat saat backend pertama kali start, jadi langkah ini opsional
-   tapi memastikan `schema_migrations` terisi.
-
-### 2. Backend di FastAPI Cloud
-
-1. Install CLI-nya lokal: `pip install --upgrade "fastapi[standard]"`.
-   Di Windows jalankan dari Windows Terminal (UTF-8), atau set
-   `PYTHONIOENCODING=utf-8`, kalau tidak output CLI-nya bisa crash.
-2. Dari folder `backend/`:
-
-   ```bash
-   fastapi login
-   fastapi deploy
-   ```
-
-   CLI mendeteksi `main.py` + `app`, mem-package folder ini (menghormati
-   `.gitignore`, jadi `.env` tidak ikut), dan memberi URL seperti
-   `https://kelanaai-xxx.fastapicloud.dev`.
-3. Di dashboard FastAPI Cloud, App Details -> Environment Variables, tambahkan
-   (tandai yang sensitif sebagai **Secret**), lalu Save and Redeploy:
+1. **Backend**: import repo di [vercel.com/new](https://vercel.com/new), Root
+   Directory `backend` (FastAPI terdeteksi dari `main.py`). Environment Variables:
 
    | Nama | Nilai |
    |---|---|
-   | `DATABASE_URL` | connection string Neon dari langkah 1 |
+   | `DATABASE_URL` | connection string Neon (**Pooled connection**) |
    | `JWT_SECRET_KEY` | string acak minimal 32 karakter |
-   | `AWS_REGION` | mis. `ap-southeast-2` |
-   | `CHAT_MODEL_ID` | `amazon.nova-pro-v1:0` |
-   | `AWS_BEARER_TOKEN_BEDROCK` | token Bedrock (atau pakai `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`) |
-   | `CORS_ORIGINS` | isi setelah frontend jadi (langkah 4) |
-   | `JWT_EXPIRE_MINUTES` | opsional, default 15 |
+   | `AWS_REGION` | wajib diisi, mis. `ap-southeast-2` |
+   | `CHAT_MODEL_ID` | opsional, bawaan `amazon.nova-pro-v1:0` |
+   | `AWS_BEARER_TOKEN_BEDROCK` | token Bedrock (atau `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`) |
+   | `CORS_ORIGINS` | alamat frontend, tanpa `/` di akhir |
 
-   Jangan set `ENV` di sini: dikosongkan supaya `/docs` tetap tertutup di publik.
-
-4. Deploy ulang tiap ada perubahan cukup `fastapi deploy` lagi dari `backend/`.
-
-### 3. Frontend di Vercel
-
-1. Di [vercel.com](https://vercel.com), Add New Project, import repo GitHub-nya.
-2. **Root Directory**: `frontend`. Framework Next.js terdeteksi otomatis.
-3. Environment Variables: `NEXT_PUBLIC_API_URL` = URL FastAPI Cloud dari langkah 2
-   (mis. `https://kelanaai-xxx.fastapicloud.dev`).
-4. Deploy. Vercel memberi URL seperti `https://kelanaai.vercel.app`.
-
-### 4. Sambungkan CORS
-
-Kembali ke FastAPI Cloud, set `CORS_ORIGINS` ke URL Vercel (bisa lebih dari satu,
-pisahkan koma, tanpa slash di akhir):
-
-```
-CORS_ORIGINS=https://kelanaai.vercel.app,https://kelanaai-git-main-user.vercel.app
-```
-
-Save and Redeploy. Setelah ini frontend produksi bisa memanggil backend.
-
-> Alternatif backend kalau FastAPI Cloud tidak cocok: Render, Railway, atau
-> Fly.io. Semua butuh `requirements.txt` (sudah ada) dan perintah start
-> `uvicorn main:app --host 0.0.0.0 --port $PORT` dari `backend/`.
+   Jangan set `ENV`, supaya `/docs` tertutup di publik.
+2. **Frontend**: import lagi dengan Root Directory `frontend`, isi
+   `NEXT_PUBLIC_API_URL` dengan alamat backend.
+3. Isi `CORS_ORIGINS` di backend dengan alamat frontend, lalu Redeploy.
 
 ## Route frontend
 
@@ -255,6 +200,7 @@ Semua route `/api/v1/...` selain auth butuh header `Authorization: Bearer <token
 | Method | Endpoint | Fungsi |
 |---|---|---|
 | `GET` | `/health` | Health check |
+| `GET` | `/api/v1/documents/{nama}` | PDF sumber (publik) |
 | `POST` | `/api/v1/auth/register` | Buat akun (password 8 sampai 72 karakter; maks 5 per menit per IP) |
 | `POST` | `/api/v1/auth/login` | Tukar email + password dengan bearer token (maks 10 per menit per IP) |
 | `GET` | `/api/v1/auth/me` | Profil ringkas: id, nama, email, jenis wisatawan, tanggal daftar |

@@ -25,3 +25,9 @@ node_modules/
 Thumbs.db
 # Local test-account passwords (JANGAN di-commit)
 backend/seed-users.local.txt
+
+# Catatan dan konfigurasi lokal, tidak diperlukan untuk menjalankan aplikasi
+.claude/
+docs/
+CLAUDE.md
+AGENTS.md
