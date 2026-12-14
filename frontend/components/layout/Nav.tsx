@@ -24,7 +24,7 @@ export default function Nav() {
   return (
     // A floating pill sitting inside the landing photo.
     <div className="drop fixed inset-x-0 top-4 z-20 px-4 sm:top-6 sm:px-10">
-      <nav className="flex h-14 w-full items-center justify-between gap-2 rounded-full sm:gap-4 border border-line/70 bg-panel/85 pl-4 pr-2 sm:pl-5 shadow-lg shadow-black/10 backdrop-blur">
+      <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 rounded-full sm:gap-4 border border-line/70 bg-panel/85 pl-4 pr-2 sm:pl-5 shadow-lg shadow-black/10 backdrop-blur">
         <Link href="/" className="flex items-center gap-2 whitespace-nowrap text-base font-medium sm:text-lg tracking-tight text-[#151515]">
           <Logo className="h-4 w-auto shrink-0" />
           <span>Kelana AI</span>
