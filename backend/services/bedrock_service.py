@@ -11,11 +11,12 @@ load_dotenv()
 # ---------------------------------------------------------
 
 AWS_REGION: str = os.getenv("AWS_REGION", "ap-southeast-2")
-MODEL_ID: str = os.getenv("MODEL_ID", "amazon.nova-lite-v1:0")
+# Nova Pro: Nova Lite answered 20 of 27 cases in data/answer_cases.json, Pro 24 before any fix.
+MODEL_ID: str = os.getenv("CHAT_MODEL_ID", "amazon.nova-pro-v1:0")
 
 # One attempt with a bounded wait, so a stuck call becomes an error the user can retry.
 _CLIENT_CONFIG = Config(connect_timeout=5, read_timeout=30, retries={"total_max_attempts": 1})
-_MAX_OUTPUT_TOKENS = 5000  # Nova Lite's ceiling; long plans must not be cut before the trip block
+_MAX_OUTPUT_TOKENS = 5000  # also Nova Lite's ceiling, if it is chosen again; long plans must not be cut before the trip block
 
 
 def get_bedrock_client(config: Config = _CLIENT_CONFIG):

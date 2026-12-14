@@ -58,7 +58,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env                  # Windows: copy .env.example .env
 # lalu isi .env: DATABASE_URL, JWT_SECRET_KEY (>= 32 karakter),
-# AWS_BEARER_TOKEN_BEDROCK, AWS_REGION, MODEL_ID
+# AWS_BEARER_TOKEN_BEDROCK, AWS_REGION, CHAT_MODEL_ID
 python migrate.py
 uvicorn main:app --reload
 ```
@@ -77,7 +77,7 @@ Buka `http://localhost:3000`.
 * PostgreSQL berjalan, dengan database kosong bernama `kelana_db`
 * Python 3.11 atau lebih baru
 * Node.js 22 LTS (Next.js 16 butuh minimal 20.9; `npm test` butuh 22.6+)
-* Kredensial AWS dengan akses Bedrock (Nova Lite) dan, untuk chat yang
+* Kredensial AWS dengan akses Bedrock (Nova Pro) dan, untuk chat yang
   ter-*ground*, Titan Text Embeddings V2 dan PostgreSQL dengan pgvector
 
 ## Setup dan menjalankan
@@ -116,7 +116,7 @@ cp .env.example .env      # Windows: copy .env.example .env
 
 Yang wajib: `DATABASE_URL`, `JWT_SECRET_KEY` (minimal 32 karakter, server menolak
 start kalau kosong), kredensial Bedrock (`AWS_BEARER_TOKEN_BEDROCK` atau
-`AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`), `AWS_REGION`, `MODEL_ID`.
+`AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`), `AWS_REGION`, `CHAT_MODEL_ID` (bawaan Nova Pro).
 Setelah migrasi, isi dokumen dengan `python -m scripts.ingest`; tanpa itu chat
 tetap jalan tapi tidak mengutip dokumen.
 
@@ -201,7 +201,7 @@ DB dulu, lalu backend, lalu frontend, terakhir sambungkan CORS.
    | `DATABASE_URL` | connection string Neon dari langkah 1 |
    | `JWT_SECRET_KEY` | string acak minimal 32 karakter |
    | `AWS_REGION` | mis. `ap-southeast-2` |
-   | `MODEL_ID` | `amazon.nova-lite-v1:0` |
+   | `CHAT_MODEL_ID` | `amazon.nova-pro-v1:0` |
    | `AWS_BEARER_TOKEN_BEDROCK` | token Bedrock (atau pakai `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`) |
    | `CORS_ORIGINS` | isi setelah frontend jadi (langkah 4) |
    | `JWT_EXPIRE_MINUTES` | opsional, default 15 |

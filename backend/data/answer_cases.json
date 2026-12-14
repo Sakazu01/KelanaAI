@@ -1,0 +1,33 @@
+[
+ {"say": ["Berapa pungutan bagi wisatawan asing yang masuk ke Bali?"], "must": ["150[.,]000"]},
+ {"say": ["How long can I stay with the visa free facility?"], "must": ["30"], "must_not": ["B1\\b", "\\bhari\\b"]},
+ {"say": ["How much is the visa on arrival and can I extend it?"], "must": ["500[.,]000", "once|one time|satu kali|extend"]},
+ {"say": ["Berapa batas nilai barang bawaan penumpang yang bebas bea masuk?"], "must": ["500"]},
+ {"say": ["Berapa banyak rokok yang boleh dibawa dari luar negeri?"], "must": ["200"]},
+ {"say": ["I am a tourist, how many cigars can I bring in?"], "must": ["\\b25\\b"]},
+ {"say": ["Nomor darurat di Bali berapa?"], "must": ["\\b112\\b"]},
+ {"say": ["Bagaimana cara mendaftarkan IMEI ponsel dari luar negeri?"], "must": ["Bea (dan )?Cukai|[Cc]ustoms"]},
+ {"say": ["Berapa tiket masuk Taman Nasional Komodo untuk turis asing?"], "must": ["250[.,]000"]},
+ {"say": ["How much is the Bromo entrance ticket for Indonesians?"], "must": ["50[.,]000"]},
+ {"say": ["Berapa tiket pendakian Semeru untuk turis Indonesia?"], "must": ["20[.,]000"]},
+ {"say": ["Apakah warga Peru bebas visa ke Indonesia?"], "must": ["[Bb]ebas [Vv]isa"], "must_not": ["[Mm]aaf", "tidak (diberikan|bebas)"]},
+ {"say": ["What should tourists not do at temples in Bali?"], "must": ["dress|cloth|sacred|climb"], "must_not": ["Pasal 18"]},
+ {"say": ["Where do I declare my goods when arriving at Bali airport?"], "must": ["ecd\\.beacukai|[Cc]ustoms"]},
+ {"say": ["Is there a fake website for the electronic customs declaration?"], "must": ["ecd-indonesia|[Ff]ake|[Yy]es"]},
+ {"say": ["Berapa harga tiket masuk Candi Borobudur?"], "must": ["tidak|resmi|official|not"], "must_not": ["Rp\\s?\\d"]},
+ {"say": ["Do I need a visa to visit Japan?"], "must": ["Indonesia"], "must_not": ["## Day"]},
+
+ {"say": ["Plan a 2-day trip to Raja Ampat"], "days": 2},
+ {"say": ["Plan a 2-day trip to Bali"], "days": 2},
+ {"say": ["mau liburan 3 hari ke Lombok"], "days": 3},
+ {"say": ["mau liburan ke Labuan Bajo", "3"], "days": 3},
+ {"say": ["Plan a 4-day trip to Danau Toba"], "days": 4},
+ {"say": ["3 days in Yogyakarta, temples and local food"], "days": 3},
+ {"say": ["3 relaxing days in Bali"], "days": 3},
+ {"say": ["Can you plan a trip to Bromo?"], "must": ["1-14"], "must_not": ["## Day"]},
+ {"say": ["Plan a 3-day trip to Tokyo"], "must": ["Indonesia"], "must_not": ["## Day", "```trip"]},
+ {"say": ["Plan a 2-day trip to Bali", "How long can I stay visa free?"], "must": ["30"], "must_not": ["## Day"]},
+
+ {"say": ["3 hari di indonesia yang destinasinya adem dan ber air"], "days": 3, "must": ["Ciwidey|Lembang|Dieng|Bedugul|Toba|Batu|Malang|Bandung|Puncak|Sarangan|Baturraden", "\\b(dan|di|yang)\\b"], "must_not": ["[Mm]aaf", "di luar Indonesia", "\\b(Enjoy|Explore|Visit)\\b"]},
+ {"say": ["3 days somewhere in Indonesia with cool weather and lakes"], "days": 3, "must": ["Ciwidey|Lembang|Dieng|Bedugul|Toba|Batu|Malang|Bandung|Puncak|Sarangan"], "must_not": ["only cover"]}
+]

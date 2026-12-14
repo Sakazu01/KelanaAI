@@ -1,4 +1,5 @@
-import type { Day } from "@/lib/itinerary";
+import MapLink from "@/components/ui/MapLink";
+import { dayCity, type Day } from "@/lib/itinerary";
 
 /** Collapsible days with a timeline of places. Used by the trip page and the chat side panel. */
 export default function ItineraryDays({ days }: { days: Day[] }) {
@@ -13,7 +14,12 @@ export default function ItineraryDays({ days }: { days: Day[] }) {
                 <li key={`${slot.label}-${i}`} className="relative ml-4 rounded-2xl border border-line bg-panel px-4 py-3">
                   <span aria-hidden className="absolute -left-[1.3rem] top-4 size-2 rounded-full border-2 border-paper bg-panel" />
                   <p className="text-xs text-mist">{slot.label}</p>
-                  {item.name && <p className="text-sm font-semibold">{item.name}</p>}
+                  {item.name && (
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-semibold">
+                      {item.name}
+                      <MapLink place={item.name} city={dayCity(day.title)} />
+                    </p>
+                  )}
                   {item.detail && <p className="text-sm leading-relaxed text-paper/80">{item.detail}</p>}
                 </li>
               )),

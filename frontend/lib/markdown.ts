@@ -7,7 +7,7 @@
 export type Block =
   | { type: "heading"; level: number; text: string }
   | { type: "ul"; items: string[] }
-  | { type: "ol"; items: string[] }
+  | { type: "ol"; items: string[]; start?: number }
   | { type: "hr" }
   | { type: "p"; text: string };
 
@@ -61,7 +61,9 @@ export function parseBlocks(markdown: string): Block[] {
     }
 
     if (OL.test(line)) {
-      blocks.push({ type: "ol", items: collectList(OL) });
+      // A list broken by a blank line or a sub-list keeps the numbers the model wrote.
+      const start = parseInt(line, 10);
+      blocks.push({ type: "ol", items: collectList(OL), ...(start > 1 && { start }) });
       continue;
     }
 

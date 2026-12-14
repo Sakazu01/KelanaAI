@@ -42,7 +42,7 @@ def main(with_answers: bool) -> None:
                          f" ({'out of documents' if not q['source'] else 'in documents'})")
         if with_answers:
             prompt = f"{format_documents(passages)}\n\n{q['question']}"
-            rag = patiently(lambda: ask_conversation([{"role": "user", "content": prompt}], context=system_prompt([q["question"]])))
+            rag = patiently(lambda: ask_conversation([{"role": "user", "content": prompt}], context=system_prompt(False)))
             alone = patiently(lambda: ask_conversation([{"role": "user", "content": q["question"]}]))
             answers.append(
                 f"\n## {q['question']}\n\n**Expected:** {q['expected']}\n\n"

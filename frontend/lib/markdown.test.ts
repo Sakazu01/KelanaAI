@@ -83,3 +83,10 @@ test("CRLF line endings are normalised", () => {
 test("a hash without a following space is not a heading", () => {
   assert.deepEqual(parseBlocks("#notaheading"), [{ type: "p", text: "#notaheading" }]);
 });
+
+test("a numbered list split by a blank line keeps counting", () => {
+  assert.deepEqual(parseBlocks("1. one\n\n2. two"), [
+    { type: "ol", items: ["one"] },
+    { type: "ol", items: ["two"], start: 2 },
+  ]);
+});

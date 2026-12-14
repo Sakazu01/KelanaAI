@@ -196,5 +196,41 @@
     "published": null,
     "url": "https://peraturan.bpk.go.id/Details/319329/pmk-no-34-tahun-2025",
     "checked_at": "2026-12-14"
+  },
+  "75_Nasional.md": {
+    "title": "Harga tiket masuk taman nasional (PP 36/2024 dan Permenhut 17/2025)",
+    "region": "Nasional",
+    "audience": "Semua",
+    "publisher": "Ringkasan KelanaAI dari peraturan pemerintah",
+    "published": "2025",
+    "url": "https://peraturan.bpk.go.id/Details/302948/pp-no-36-tahun-2024",
+    "checked_at": "2026-12-14"
+  },
+  "76_Nasional.md": {
+    "title": "Permen Imipas 10/2026: tambahan negara bebas visa kunjungan",
+    "region": "Nasional",
+    "audience": "Asing",
+    "publisher": "Ringkasan KelanaAI dari Kementerian Imigrasi dan Pemasyarakatan",
+    "published": "2026-07-07",
+    "url": "https://peraturan.bpk.go.id/Details/352503/permen-imipas-no-10-tahun-2026",
+    "checked_at": "2026-12-14"
+  },
+  "78_Nasional.pdf": {
+    "title": "Modul SOP pendakian gunung di taman nasional dan taman wisata alam",
+    "region": "Nasional",
+    "audience": "Semua",
+    "publisher": "Kementerian Kehutanan",
+    "published": null,
+    "url": "https://www.kehutanan.go.id/s/uploads/SOP_final_JS_13_Agustus_20_34_d35a6577a5.pdf",
+    "checked_at": "2026-12-14"
+  },
+  "79_Nasional.md": {
+    "title": "Cara daftar IMEI ponsel dari luar negeri (ringkasan PER-7/BC/2023)",
+    "region": "Nasional",
+    "audience": "Semua",
+    "publisher": "Ringkasan KelanaAI dari Direktorat Jenderal Bea dan Cukai",
+    "published": "2023-03-13",
+    "url": "https://jdih.kemenkeu.go.id/api/download/c75ea7f2-1f20-4ed0-bcc8-f7d940edfe6a/PER_7_BC_20231.pdf",
+    "checked_at": "2026-12-14"
   }
 }

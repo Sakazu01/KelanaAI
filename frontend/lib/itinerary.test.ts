@@ -1,7 +1,7 @@
 // node --test lib/itinerary.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseItinerary, parseTripProposal } from "./itinerary.ts";
+import { parseItinerary, parseTripProposal, dayCity, mapsUrl } from "./itinerary.ts";
 
 // Verbatim slice of real amazon.nova-lite-v1:0 output for a 3-day Japan trip.
 const REAL = `# 3-Day Luxury Itinerary in Japan
@@ -148,4 +148,13 @@ test("parseTripProposal handles a block the model repeated above and below the p
   const { proposal, cleaned } = parseTripProposal(`${block}\n\n## Day 1\n\n${block}`);
   assert.equal(proposal?.destination, "Kyoto");
   assert.equal(cleaned, "## Day 1");
+});
+
+test("a place links to Google Maps, narrowed by the day's city", () => {
+  assert.equal(dayCity("Day 1: Yogyakarta"), "Yogyakarta");
+  assert.equal(dayCity("Day 1"), "");
+  assert.equal(
+    mapsUrl("Tom & Jerry Cafe", "Ubud"),
+    "https://www.google.com/maps/search/?api=1&query=Tom%20%26%20Jerry%20Cafe%2C%20Ubud",
+  );
 });

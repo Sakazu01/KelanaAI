@@ -18,6 +18,7 @@ export type ConversationMessage = {
 
 // A document behind an answer. Null fields have not been filled in yet.
 export type Source = {
+  page?: number | null; // the PDF page the answer came from
   file: string;
   title: string;
   publisher: string | null;

@@ -15,7 +15,7 @@ THROTTLED = ClientError({"Error": {"Code": "ThrottlingException"}}, "InvokeModel
 
 class Retrieval(unittest.TestCase):
     def test_throttled_embedding_falls_back_to_keywords(self):
-        row = SimpleNamespace(content="Pungutan", file_name="02_Bali.pdf", similarity=0)
+        row = SimpleNamespace(page=1, content="Pungutan", file_name="02_Bali.pdf", similarity=0)
         with mock.patch.object(rag, "embed", side_effect=THROTTLED), mock.patch.object(rag, "engine") as engine:
             conn = engine.connect.return_value.__enter__.return_value
             conn.execute.return_value = [row]

@@ -23,3 +23,5 @@ node_modules/
 # OS files
 .DS_Store
 Thumbs.db
+# Local test-account passwords (JANGAN di-commit)
+backend/seed-users.local.txt

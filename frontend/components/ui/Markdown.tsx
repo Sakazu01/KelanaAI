@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from "react";
+import { dayCity } from "@/lib/itinerary";
 import { parseBlocks } from "@/lib/markdown";
+import MapLink from "./MapLink";
 
 const INLINE = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
 
@@ -26,10 +28,18 @@ function inline(text: string): ReactNode[] {
   });
 }
 
+// "**Prambanan**: explore" - a bold lead-in under a "Day N" heading is a place to visit.
+const PLACE = /^\*\*([^*]+?):?\*\*/;
+
 const HEADING_TAG = ["h2", "h3", "h4", "h5", "h6", "h6"] as const;
 
 export default function Markdown({ children }: { children: string }) {
   const blocks = parseBlocks(children);
+  // The city of the "Day N" section each block sits in; null before the first one.
+  const cities = blocks.reduce<(string | null)[]>(
+    (all, b) => [...all, b.type === "heading" && /^Day\s*\d/i.test(b.text) ? dayCity(b.text) : (all.at(-1) ?? null)],
+    [],
+  );
 
   return (
     <div className="space-y-3 text-sm leading-relaxed text-paper/90">
@@ -52,16 +62,19 @@ export default function Markdown({ children }: { children: string }) {
           case "ul":
             return (
               <ul key={i} className="space-y-1.5">
-                {b.items.map((it, j) => (
-                  <li key={j} className="border-l border-line pl-3">
-                    {inline(it)}
-                  </li>
-                ))}
+                {b.items.map((it, j) => {
+                  const place = cities[i] === null ? undefined : it.match(PLACE)?.[1];
+                  return (
+                    <li key={j} className="border-l border-line pl-3">
+                      {inline(it)} {place && <MapLink place={place} city={cities[i]!} />}
+                    </li>
+                  );
+                })}
               </ul>
             );
           case "ol":
             return (
-              <ol key={i} className="list-decimal space-y-1.5 pl-5 marker:text-signal">
+              <ol key={i} start={b.start} className="list-decimal space-y-1.5 pl-5 marker:text-signal">
                 {b.items.map((it, j) => (
                   <li key={j}>{inline(it)}</li>
                 ))}

@@ -1,0 +1,185 @@
+[
+ {
+  "name": "Ciwidey (Bandung)",
+  "match": "ciwidey|bandung",
+  "cool": true,
+  "places": [
+   "Kawah Putih (volcanic crater lake)",
+   "Situ Patenggang (lake)",
+   "Kampung Cai Ranca Upas (deer park, camping)",
+   "Glamping Lakeside Rancabali (lakeside cafe)",
+   "Perkebunan Teh Rancabali (tea plantation)",
+   "Pemandian Air Panas Cimanggu (hot spring)",
+   "Kawah Rengganis",
+   "Curug Tilu (waterfall)",
+   "Situ Cileunca (lake, rafting)"
+  ]
+ },
+ {
+  "name": "Lembang (Bandung)",
+  "match": "lembang|bandung",
+  "cool": true,
+  "places": [
+   "Tangkuban Perahu (volcano crater)",
+   "Floating Market Lembang",
+   "Orchid Forest Cikole",
+   "The Lodge Maribaya",
+   "Curug Cimahi (waterfall)",
+   "Farmhouse Lembang"
+  ]
+ },
+ {
+  "name": "Dieng",
+  "match": "dieng|wonosobo",
+  "cool": true,
+  "places": [
+   "Telaga Warna (colour lake)",
+   "Kawah Sikidang (crater)",
+   "Candi Arjuna (temples)",
+   "Bukit Sikunir (sunrise)",
+   "Telaga Menjer (lake)",
+   "Curug Sikarim (waterfall)",
+   "Batu Ratapan Angin (viewpoint)",
+   "Dieng Plateau Theater",
+   "Sumur Jalatunda"
+  ]
+ },
+ {
+  "name": "Bedugul (Bali)",
+  "match": "bedugul|bali",
+  "cool": true,
+  "places": [
+   "Pura Ulun Danu Beratan (lake temple)",
+   "Kebun Raya Bali (botanic garden)",
+   "Danau Buyan (lake)",
+   "Danau Tamblingan (lake)",
+   "Banyumala Twin Waterfall",
+   "Handara Gate",
+   "Jatiluwih Rice Terrace",
+   "Air Terjun Munduk (waterfall)",
+   "Air Terjun Gitgit (waterfall)",
+   "Pasar Candi Kuning (highland market)"
+  ]
+ },
+ {
+  "name": "Ubud and South Bali",
+  "match": "bali|ubud|denpasar|kuta|seminyak",
+  "cool": false,
+  "places": [
+   "Ubud Monkey Forest",
+   "Tegallalang Rice Terrace",
+   "Tirta Empul (water temple)",
+   "Tegenungan Waterfall",
+   "Ubud Art Market",
+   "Pura Tanah Lot",
+   "Pura Uluwatu",
+   "Pantai Sanur",
+   "Pantai Jimbaran",
+   "Pantai Pandawa"
+  ]
+ },
+ {
+  "name": "Batu and Malang",
+  "match": "batu|malang",
+  "cool": true,
+  "places": [
+   "Coban Rondo (waterfall)",
+   "Selecta (flower park, pools)",
+   "Jatim Park",
+   "Museum Angkut",
+   "Pemandian Air Panas Cangar (hot spring)",
+   "Alun-Alun Kota Batu"
+  ]
+ },
+ {
+  "name": "Lake Toba",
+  "match": "toba|samosir|parapat",
+  "cool": true,
+  "places": [
+   "Tomok (Batak village)",
+   "Huta Siallagan, Ambarita (stone chairs)",
+   "Tuktuk Siadong (lakeside)",
+   "Pantai Pasir Putih Parbaba (lake beach)",
+   "Air Terjun Efrata (waterfall)",
+   "Menara Pandang Tele (viewpoint)",
+   "Aek Rangat Pangururan (hot spring)",
+   "Pantai Indah Situngkir"
+  ]
+ },
+ {
+  "name": "Yogyakarta",
+  "match": "yogya|jogja",
+  "cool": false,
+  "places": [
+   "Candi Prambanan",
+   "Candi Borobudur",
+   "Keraton Yogyakarta",
+   "Taman Sari",
+   "Jalan Malioboro",
+   "Kotagede",
+   "Pantai Parangtritis",
+   "Hutan Pinus Mangunan",
+   "Kaliurang"
+  ]
+ },
+ {
+  "name": "Bromo",
+  "match": "bromo|probolinggo|tengger",
+  "cool": true,
+  "places": [
+   "Penanjakan (sunrise viewpoint)",
+   "Kawah Bromo",
+   "Pasir Berbisik (sand sea)",
+   "Bukit Teletubbies (savanna)",
+   "Pura Luhur Poten",
+   "Air Terjun Madakaripura"
+  ]
+ },
+ {
+  "name": "Lombok",
+  "match": "lombok|mataram|senggigi",
+  "cool": false,
+  "places": [
+   "Pantai Senggigi",
+   "Pantai Kuta Mandalika",
+   "Pantai Tanjung Aan",
+   "Bukit Merese",
+   "Gili Trawangan",
+   "Gili Air",
+   "Desa Sade (Sasak village)",
+   "Air Terjun Sendang Gile",
+   "Air Terjun Benang Kelambu",
+   "Sembalun"
+  ]
+ },
+ {
+  "name": "Labuan Bajo and Komodo",
+  "match": "labuan bajo|komodo|flores",
+  "cool": false,
+  "places": [
+   "Pulau Padar",
+   "Loh Liang (Komodo dragons)",
+   "Loh Buaya, Rinca",
+   "Pink Beach",
+   "Manta Point",
+   "Pulau Kanawa",
+   "Gua Batu Cermin",
+   "Bukit Sylvia",
+   "Air Terjun Cunca Wulang"
+  ]
+ },
+ {
+  "name": "Raja Ampat",
+  "match": "raja ampat|waisai|piaynemo|wayag",
+  "cool": false,
+  "places": [
+   "Piaynemo (karst viewpoint)",
+   "Desa Wisata Arborek",
+   "Desa Sawinggrai (birds of paradise)",
+   "Pasir Timbul (sandbar)",
+   "Pulau Kri (snorkeling)",
+   "Pantai Waisai Torang Cinta",
+   "Teluk Kabui"
+  ]
+ }
+]

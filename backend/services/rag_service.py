@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 _SEARCH = text("""
 WITH live AS (
-    SELECT c.id, c.content, c.tsv, d.file_name, 1 - (c.embedding <=> CAST(:vec AS vector)) AS similarity
+    SELECT c.id, c.content, c.tsv, c.page, d.file_name, 1 - (c.embedding <=> CAST(:vec AS vector)) AS similarity
     FROM document_chunks c JOIN documents d ON d.id = c.document_id
     WHERE d.status = 'berlaku' AND c.embedding_model = :model
 ),
@@ -41,7 +41,7 @@ by_words AS (
     FROM live, to_tsquery('simple', :words) AS q
     WHERE tsv @@ q ORDER BY rank LIMIT 20
 )
-SELECT live.content, live.file_name, live.similarity
+SELECT live.content, live.file_name, live.page, live.similarity
 FROM live
 LEFT JOIN by_meaning m USING (id)
 LEFT JOIN by_words w USING (id)
@@ -51,7 +51,7 @@ LIMIT :n
 """)
 
 _KEYWORDS_ONLY = text("""
-SELECT c.content, d.file_name, 0 AS similarity
+SELECT c.content, d.file_name, c.page, 0 AS similarity
 FROM document_chunks c JOIN documents d ON d.id = c.document_id, to_tsquery('simple', :words) AS q
 WHERE d.status = 'berlaku' AND c.tsv @@ q
 ORDER BY ts_rank_cd(c.tsv, q, 1) DESC
@@ -81,7 +81,7 @@ def keyword_query(question: str) -> str:
 
 
 def retrieve_passages(question: str) -> list[dict]:
-    """Top matching passages: [{'text': str, 'source': str, 'score': float}]."""
+    """Top matching passages: [{'text': str, 'source': str, 'page': int, 'score': float}]."""
     params = {"words": keyword_query(question), "n": NUM_RESULTS}
     try:
         query = _SEARCH
@@ -91,4 +91,4 @@ def retrieve_passages(question: str) -> list[dict]:
         query = _KEYWORDS_ONLY
     with engine.connect() as conn:
         rows = conn.execute(query, params)
-        return [{"text": r.content, "source": r.file_name, "score": float(r.similarity)} for r in rows]
+        return [{"text": r.content, "source": r.file_name, "page": r.page, "score": float(r.similarity)} for r in rows]

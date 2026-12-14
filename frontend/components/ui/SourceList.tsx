@@ -1,3 +1,4 @@
+import { documentUrl } from "@/lib/api";
 import type { Source } from "@/lib/types";
 
 /** The documents an answer or a saved plan was built with. */
@@ -16,12 +17,21 @@ export default function SourceList({ sources }: { sources: Source[] }) {
       <ul className="mt-2 space-y-1">
         {sources.map((s) => (
           <li key={s.file} className="text-xs text-paper/80">
-            {s.url?.startsWith("https://") ? (
+            {s.page ? (
+              <a href={documentUrl(s.file, s.page)} target="_blank" rel="noopener noreferrer" className="underline">
+                {s.title} (page {s.page})
+              </a>
+            ) : s.url?.startsWith("https://") ? (
               <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">
                 {s.title}
               </a>
             ) : (
               s.title
+            )}
+            {s.page && s.url?.startsWith("https://") && (
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="ml-1 text-mist underline">
+                official source
+              </a>
             )}
             <span className="text-mist">
               {s.publisher ? ` · ${s.publisher}` : ""}

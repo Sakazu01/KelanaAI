@@ -110,3 +110,10 @@ export function parseItinerary(markdown: string): Day[] {
 
   return days.filter((d) => d.slots.some((s) => s.items.length > 0));
 }
+
+/** "Day 2: Ubud" -> "Ubud"; empty when the heading names no city. */
+export const dayCity = (title: string) => clean(title.split(":").slice(1).join(":"));
+
+/** A Google Maps search link: needs no API key. */
+export const mapsUrl = (place: string, city: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([place, city].filter(Boolean).join(", "))}`;
