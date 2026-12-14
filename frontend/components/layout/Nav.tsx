@@ -6,7 +6,7 @@ import AppRail from "./AppRail";
 import Logo from "./Logo";
 
 const link =
-  "rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition";
+  "whitespace-nowrap rounded-full px-3 py-2 sm:px-4 text-xs font-semibold uppercase tracking-[0.1em] transition";
 
 export default function Nav() {
   const { user } = useAuth();
@@ -23,13 +23,13 @@ export default function Nav() {
 
   return (
     // A floating pill sitting inside the landing photo.
-    <div className="fixed inset-x-0 top-6 z-20 px-6 sm:px-10">
-      <nav className="flex h-14 w-full items-center justify-between gap-4 rounded-full border border-line/70 bg-panel/85 pl-5 pr-2 shadow-lg shadow-black/10 backdrop-blur">
-        <Link href="/" className="flex items-center gap-2 text-lg font-medium tracking-tight text-[#151515]">
+    <div className="drop fixed inset-x-0 top-4 z-20 px-4 sm:top-6 sm:px-10">
+      <nav className="flex h-14 w-full items-center justify-between gap-2 rounded-full sm:gap-4 border border-line/70 bg-panel/85 pl-4 pr-2 sm:pl-5 shadow-lg shadow-black/10 backdrop-blur">
+        <Link href="/" className="flex items-center gap-2 whitespace-nowrap text-base font-medium sm:text-lg tracking-tight text-[#151515]">
           <Logo className="h-4 w-auto shrink-0" />
           <span>Kelana AI</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <Link href="/login" className={`${link} text-paper/75 hover:text-signal`}>
             Log in
           </Link>

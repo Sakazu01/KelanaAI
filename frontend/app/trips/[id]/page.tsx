@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ItineraryDays from "@/components/trip/ItineraryDays";
 import Markdown from "@/components/ui/Markdown";
@@ -11,10 +11,11 @@ import SourceList from "@/components/ui/SourceList";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { authFetch } from "@/lib/auth";
 import { API_BASE } from "@/lib/api";
-import { DRAFT_KEY, findDestination, photoUrl } from "@/lib/destinations";
+import { findDestination } from "@/lib/destinations";
 import { parseItinerary } from "@/lib/itinerary";
 import type { Trip } from "@/lib/types";
-import { CHAT_ID_KEY } from "@/lib/chat";
+import { CHAT_ID_KEY, saveDraft } from "@/lib/chat";
+import { formatUsd } from "@/lib/trips";
 
 type Phase = "loading" | "done" | "error" | "not-found";
 
@@ -23,6 +24,15 @@ export default function TripDetail() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const router = useRouter();
+
+  async function deleteTrip() {
+    if (!window.confirm("Delete this trip? This can't be undone.")) return;
+    const response = await authFetch(`/api/v1/trips/${id}`, { method: "DELETE" });
+    if (response.ok) router.push("/trips");
+    else setDeleteError(`Couldn't delete this trip (${response.status}).`);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +77,16 @@ export default function TripDetail() {
         >
           ← All trips
         </Link>
+        {phase === "done" && (
+          <button
+            type="button"
+            onClick={deleteTrip}
+            className="float-right rounded-full border border-line bg-panel px-4 py-1.5 text-xs font-semibold text-red-700 transition hover:border-red-700"
+          >
+            Delete trip
+          </button>
+        )}
+        {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}
 
         {phase === "loading" && (
           <p className="mt-8 rounded-xl border border-dashed border-line px-6 py-10 text-center font-board text-[12px] uppercase tracking-[0.2em] text-mist">
@@ -111,8 +131,8 @@ export default function TripDetail() {
                   trip.travel_season,
                   trip.travel_style,
                   trip.category,
-                  `USD ${trip.budget.toLocaleString("en-US")}`,
-                  `USD ${trip.daily_budget.toLocaleString("en-US")} / day`,
+                  formatUsd(trip.budget),
+                  `${formatUsd(trip.daily_budget)} / day`,
                   trip.reccomendation_transport,
                 ]
                   .filter(Boolean)
@@ -145,7 +165,7 @@ export default function TripDetail() {
               {place && (
                 <>
                   <Image
-                    src={photoUrl(place.photo, 800, 600)}
+                    src={place.photo}
                     alt={place.name}
                     width={800}
                     height={600}
@@ -160,10 +180,7 @@ export default function TripDetail() {
                 onClick={() => {
                   // Start a fresh chat with this trip typed into the composer.
                   localStorage.removeItem(CHAT_ID_KEY);
-                  sessionStorage.setItem(
-                    DRAFT_KEY,
-                    JSON.stringify({ destination: trip.destination, days: trip.days, budget: trip.budget }),
-                  );
+                  saveDraft(`Refine my ${trip.days}-day trip to ${trip.destination}: `, false);
                 }}
                 className="mt-3 flex justify-center rounded-xl bg-[#151515] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-black/80"
               >

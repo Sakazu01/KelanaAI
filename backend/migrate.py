@@ -45,6 +45,12 @@ def applied_versions(conn) -> set:
 
 
 def run_migrations():
+    # Some tables (trips, conversations, messages) come from the models, and the
+    # migrations alter them, so a new database needs them first.
+    import models.conversation, models.trip, models.user  # noqa: F401, E401
+    from database import init_db
+
+    init_db()
     conn = get_connection()
     try:
         ensure_migrations_table(conn)

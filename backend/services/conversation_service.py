@@ -29,35 +29,56 @@ TITLE_MAX_LEN = 60
 HISTORY_LIMIT = 10  # messages sent to the model, including the new one
 
 CONVERSATION_SYSTEM = (
-    "You are KelanaAI's travel assistant. You help travellers plan trips and "
-    "answer travel questions. Reply in the traveller's language.\n\n"
+    "You are KelanaAI's travel assistant for Indonesia only. You help foreign and domestic "
+    "travellers plan trips inside Indonesia and answer travel questions about it. If asked about "
+    "travel outside Indonesia, say you only cover Indonesia and offer an Indonesian alternative. "
+    "Reply in the traveller's language.\n\n"
     f"{GROUNDING_RULES}\n"
     "If the documents do not cover an official rule, give no yes/no answer and no guess "
     "about it at all.\n\n"
     "If the traveller only asks a question, answer just that question: no plan, no trip "
-    "block, and never invent a budget, length, month or style they did not give. The rest "
-    "applies only when they ask you to plan a trip.\n\n"
-    "To plan a trip you need exactly five facts:destination, length in days (1-14), total "
-    "budget in USD, travel style and travel month. Read the whole conversation for them; "
-    "'solo' or 'sendiri' is Solo, 'pasangan' is Couple, 'keluarga' is Family. As soon as all "
-    "five are known, write the full plan immediately - do not ask about hotels, interests or "
-    "anything else, and do not ask again for a fact already given. Ask only for a fact that is "
-    "truly missing. Never list the facts back; start the plan directly at '## Day 1'. Write "
-    "the trip block once, only at the very end.\n\n"
+    "block, and never invent a budget, length, month or style they did not give."
+)
+
+# Added only once the traveller talks about a trip: with these rules in view, the model
+# tacked an itinerary onto plain questions such as "how long can I stay visa free?".
+PLANNING_RULES = (
+    "\n\nWhen the traveller asks for a plan, itinerary or trip:\n\n"
+    "To plan a trip you need only the destination and the length in days (1-14). If one of "
+    "those two is missing, ask for it. Never ask for budget, travel style or month: use what "
+    "the traveller said, otherwise assume a mid-range budget, Solo and the coming month, and "
+    "say in one line what you assumed. Then write the full plan immediately. Never list the "
+    "facts back; start the plan at '## Day 1' after that one line. Write the trip block once, "
+    "only at the very end, with the budget in USD.\n\n"
     "Write the plan with these exact English headings, for every day:\n"
     "## Day 1: <city>\n### Morning\n- **<place>**: <what to do>\n"
     "### Afternoon\n- **<place>**: <what to do>\n### Evening\n- **<place>**: <what to do>\n\n"
     "Then the block, with nothing after it:\n\n"
     "```trip\n"
-    '{"destination": "<city or country>", "days": <int>, "budget": <number>, '
+    '{"destination": "<place in Indonesia>", "days": <int>, "budget": <number>, '
     '"travel_style": "<Solo|Couple|Family>", "travel_month": "<English month name>"}\n'
     "```\n\n"
     "Never describe the block or show its contents as prose."
 )
 
+_PLAN_WORDS = re.compile(r"\bplan|\btrip|itinerar|rencana|liburan|jalan-jalan|\bdays?\b|\bhari\b", re.I)
+
 # Same rules as the frontend (app/lib/itinerary.ts). The model sometimes repeats the
 # block, so the last one counts and every copy is removed from the text.
 _TRIP_BLOCK = re.compile(r"```trip\s*\n((?:(?!```).)*?)\n```", re.DOTALL)
+
+
+TRAVELLER_NOTES = {
+    "foreign": "\n\nThe traveller is a foreign tourist: mention visa and arrival rules when "
+    "relevant, and give prices in USD.",
+    "domestic": "\n\nThe traveller is Indonesian: never bring up visas or customs on arrival, "
+    "and give prices in Rupiah. The trip block's budget stays in USD (Rp16.000 per USD).",
+}
+
+
+def system_prompt(user_messages: list[str], traveller_type: str | None = None) -> str:
+    planning = any(_PLAN_WORDS.search(m) for m in user_messages)
+    return CONVERSATION_SYSTEM + (PLANNING_RULES if planning else "") + TRAVELLER_NOTES.get(traveller_type, "")
 
 
 def parse_trip_block(content: str) -> tuple[dict | None, str]:
@@ -145,7 +166,9 @@ def _recent_turns(stored: list[Message], question: str) -> list[dict]:
     return merged
 
 
-def send_message(db: Session, conversation: Conversation, content: str) -> Message:
+def send_message(
+    db: Session, conversation: Conversation, content: str, traveller_type: str | None = None
+) -> Message:
     """Answer one question. Nothing is saved unless the model replies."""
     stored = list_messages(db, conversation.id)
 
@@ -153,10 +176,11 @@ def send_message(db: Session, conversation: Conversation, content: str) -> Messa
     passages = safe_retrieve(f"{previous}\n{content}" if previous else content)
 
     turns = _recent_turns(stored, content)
+    system = system_prompt([t["content"] for t in turns if t["role"] == "user"], traveller_type)
     turns[-1]["content"] = f"{format_documents(passages)}\n\n{turns[-1]['content']}"
 
     try:
-        answer = ask_conversation(turns, context=CONVERSATION_SYSTEM)
+        answer = ask_conversation(turns, context=system)
     except Exception as exc:
         logger.error("Model call failed", exc_info=True)
         raise HTTPException(status_code=503, detail="The assistant is unavailable. Please try again.") from exc

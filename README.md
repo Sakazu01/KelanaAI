@@ -1,10 +1,9 @@
 # KelanaAI
 
-Aplikasi perencana perjalanan berbasis AI. Buka asisten chat, sebutkan
-destinasi, durasi, dan anggaran; Amazon Bedrock menyusun itinerary harian
-(pagi, siang, malam, dengan tempat nyata), lalu satu klik menyimpannya sebagai
-trip di PostgreSQL. Jawaban asisten juga di-*ground* ke dokumen perjalanan di
-Amazon Bedrock Knowledge Base dan menyebutkan sumbernya.
+Asisten wisata Indonesia berbasis AI untuk turis asing dan domestik. Jawaban soal
+visa, bea cukai, dan aturan daerah diambil dari dokumen resmi (RAG sendiri:
+Amazon Titan + pgvector) dengan sumbernya, lalu rencana perjalanan bisa disimpan
+sebagai trip. Peta kode: [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md).
 
 Berjalan sama di Windows, macOS, dan Linux.
 
@@ -13,7 +12,8 @@ Berjalan sama di Windows, macOS, dan Linux.
 **Backend**
 * Python 3.11+ dengan FastAPI (REST API)
 * SQLAlchemy + PostgreSQL lewat `psycopg2`
-* `boto3` untuk Amazon Bedrock (Converse API + Knowledge Base retrieval)
+* `boto3` untuk Amazon Bedrock (Converse API + Titan embeddings)
+* pgvector untuk pencarian dokumen
 * PyJWT + bcrypt untuk autentikasi
 * Runner migrasi SQL kecil (`migrate.py`), tanpa Alembic
 
@@ -29,18 +29,21 @@ Berjalan sama di Windows, macOS, dan Linux.
   per IP (5 dan 10 per menit). Setiap data trip dan percakapan di-*scope* ke
   pemiliknya.
 * **Asisten** (`/chat`): satu percakapan chat dengan memori (seluruh riwayat
-  dikirim tiap giliran) plus grounding ke Knowledge Base. Jawaban dirender
+  dikirim tiap giliran) plus grounding ke dokumen di `backend/data/documents`. Jawaban dirender
   sebagai markdown, ada tombol salin, dan menampilkan dokumen sumber.
 * **Chat ke trip**: saat asisten mengusulkan rencana konkret, muncul kartu
-  "Save as trip" yang membuat row `Trip` + itinerary tanpa mengisi ulang form.
+  "Save as trip" yang membuat row `Trip` + itinerary tanpa mengetik ulang.
 * **Sidebar percakapan**: daftar semua percakapan lama, ganti-ganti percakapan,
   buat baru tanpa menghapus yang lama, hapus percakapan.
-* **Dashboard** (`/`): ringkasan + trip terbaru. Form perencanaan manual di
-  `/plan`.
 * **Riwayat trip** (`/trips`, `/trips/{id}`): daftar berpaginasi + detail.
 * **Profil** (`/profile`): identitas, "member since", statistik perjalanan
   (jumlah trip, total anggaran, total hari, jumlah destinasi), rincian per
   kategori dan gaya perjalanan.
+
+## Kredit foto
+
+Foto destinasi dari Wikimedia Commons; nama pembuat dan lisensinya ada di
+`frontend/lib/destinations.ts`.
 
 ## Quickstart
 
@@ -55,7 +58,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env                  # Windows: copy .env.example .env
 # lalu isi .env: DATABASE_URL, JWT_SECRET_KEY (>= 32 karakter),
-# AWS_BEARER_TOKEN_BEDROCK, AWS_REGION, MODEL_ID, KNOWLEDGE_BASE_ID
+# AWS_BEARER_TOKEN_BEDROCK, AWS_REGION, MODEL_ID
 python migrate.py
 uvicorn main:app --reload
 ```
@@ -75,7 +78,7 @@ Buka `http://localhost:3000`.
 * Python 3.11 atau lebih baru
 * Node.js 22 LTS (Next.js 16 butuh minimal 20.9; `npm test` butuh 22.6+)
 * Kredensial AWS dengan akses Bedrock (Nova Lite) dan, untuk chat yang
-  ter-*ground*, sebuah Bedrock Knowledge Base
+  ter-*ground*, Titan Text Embeddings V2 dan PostgreSQL dengan pgvector
 
 ## Setup dan menjalankan
 
@@ -114,8 +117,8 @@ cp .env.example .env      # Windows: copy .env.example .env
 Yang wajib: `DATABASE_URL`, `JWT_SECRET_KEY` (minimal 32 karakter, server menolak
 start kalau kosong), kredensial Bedrock (`AWS_BEARER_TOKEN_BEDROCK` atau
 `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`), `AWS_REGION`, `MODEL_ID`.
-`KNOWLEDGE_BASE_ID` opsional: tanpa itu chat tetap jalan tapi tidak mengutip
-dokumen.
+Setelah migrasi, isi dokumen dengan `python -m scripts.ingest`; tanpa itu chat
+tetap jalan tapi tidak mengutip dokumen.
 
 Jalankan migrasi lalu server:
 
@@ -152,7 +155,7 @@ npm test
 
 Tes backend memakai SQLite sementara di direktori temp OS, jadi database
 `kelana_db` tidak tersentuh. Panggilan Bedrock nyata (generate itinerary, kirim
-pesan chat) dan retrieval Knowledge Base tidak ikut dites.
+pesan chat) dan pencarian dokumen tidak ikut dites.
 
 ## Deploy
 
@@ -200,7 +203,6 @@ DB dulu, lalu backend, lalu frontend, terakhir sambungkan CORS.
    | `AWS_REGION` | mis. `ap-southeast-2` |
    | `MODEL_ID` | `amazon.nova-lite-v1:0` |
    | `AWS_BEARER_TOKEN_BEDROCK` | token Bedrock (atau pakai `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`) |
-   | `KNOWLEDGE_BASE_ID` | id Knowledge Base (kalau mau chat ter-ground) |
    | `CORS_ORIGINS` | isi setelah frontend jadi (langkah 4) |
    | `JWT_EXPIRE_MINUTES` | opsional, default 15 |
 
@@ -236,12 +238,10 @@ Save and Redeploy. Setelah ini frontend produksi bisa memanggil backend.
 | Route | Isi |
 |---|---|
 | `/` | Dashboard: ringkasan + trip terbaru |
-| `/plan` | Form perencanaan trip manual |
 | `/chat` | Asisten (memori + grounding) dengan sidebar percakapan |
 | `/trips`, `/trips/{id}` | Riwayat trip berpaginasi + detail |
 | `/profile` | Akun + statistik perjalanan |
 | `/login`, `/register` | Autentikasi |
-| `/assistant` | Redirect ke `/chat` (kompatibilitas link lama) |
 
 ## API endpoints
 
@@ -252,60 +252,24 @@ Semua route `/api/v1/...` selain auth butuh header `Authorization: Bearer <token
 | `GET` | `/health` | Health check |
 | `POST` | `/api/v1/auth/register` | Buat akun (password 8 sampai 72 karakter; maks 5 per menit per IP) |
 | `POST` | `/api/v1/auth/login` | Tukar email + password dengan bearer token (maks 10 per menit per IP) |
-| `GET` | `/api/v1/auth/me` | Profil ringkas: id, nama, email, jumlah trip, tanggal daftar |
-| `POST` | `/api/v1/trips` | Buat trip baru (kategori, musim, budget harian dihitung) |
+| `GET` | `/api/v1/auth/me` | Profil ringkas: id, nama, email, jenis wisatawan, tanggal daftar |
+| `PATCH` | `/api/v1/auth/me` | Pilih turis asing (`foreign`) atau domestik (`domestic`) |
+| `POST` | `/api/v1/trips/from-message` | Simpan rencana dari balasan chat sebagai trip |
 | `GET` | `/api/v1/trips` | Semua trip milik user |
 | `GET` | `/api/v1/trips/{id}` | Satu trip (404 kalau tak ada, 403 kalau bukan milik user) |
-| `PUT` | `/api/v1/trips/{id}` | Ubah budget, kategori dan budget harian dihitung ulang |
-| `POST` | `/api/v1/trips/{id}/generate` | Isi `ai_recommendation` lewat Bedrock |
 | `DELETE` | `/api/v1/trips/{id}` | Hapus trip |
 | `POST` | `/api/v1/conversations` | Mulai percakapan baru |
 | `GET` | `/api/v1/conversations` | Daftar percakapan user, terbaru dulu |
 | `DELETE` | `/api/v1/conversations/{id}` | Hapus percakapan dan semua pesannya |
 | `GET` | `/api/v1/conversations/{id}/messages` | Muat riwayat satu percakapan |
-| `POST` | `/api/v1/conversations/{id}/messages` | Kirim pesan: simpan, retrieve KB, panggil Bedrock, simpan + balas |
-| `GET` | `/api/v1/recommendations?destination=...` | Rekomendasi tempat wisata |
-| `GET` | `/api/v1/transportations` | Daftar moda transportasi |
-| `GET` | `/api/v1/trip-categories` | Daftar kategori trip |
+| `POST` | `/api/v1/conversations/{id}/messages` | Kirim pesan: simpan, cari di dokumen, panggil Bedrock, simpan + balas |
 
 ## Contoh
 
-**POST `/api/v1/trips`**
-
-```json
-{
-  "destination": "japan",
-  "days": 7,
-  "budget": 2500,
-  "currency": "USD",
-  "travel_month": "december",
-  "travel_style": "Solo"
-}
-```
-
-**Response**
-
-```json
-{
-  "id": 1,
-  "destination": "japan",
-  "days": 7,
-  "budget": 2500.0,
-  "category": "Standard",
-  "daily_budget": 357.143,
-  "travel_season": "Peak Season",
-  "reccomendation_transport": "Train",
-  "travel_style": "Solo",
-  "ai_recommendation": null,
-  "created_at": "2026-08-21T22:46:24"
-}
-```
-
-Lalu **POST `/api/v1/trips/1/generate`** mengisi `ai_recommendation` dengan
-itinerary markdown per hari dan menyimpannya.
-
-Untuk chat: **POST `/api/v1/conversations`** untuk dapat `conversation_id`, lalu
+Mulai dengan **POST `/api/v1/conversations`** untuk dapat `conversation_id`, lalu
 **POST `/api/v1/conversations/{id}/messages`** dengan `{"content": "..."}`. Balasan
 asisten membawa `sources` (daftar nama dokumen) dan, kalau rencananya sudah
 konkret, sebuah blok ```` ```trip ```` di akhir teks yang dipakai frontend untuk
-kartu "Save as trip".
+kartu "Save as trip". Menyimpannya lewat
+**POST `/api/v1/trips/from-message`** dengan `{"message_id": 12}`: yang tersimpan
+persis rencana yang tampil di chat, tanpa memanggil model lagi.

@@ -79,8 +79,7 @@ export default function AppRail({
       <button
         type="button"
         onClick={() => {
-          logout();
-          router.push("/login");
+          if (logout()) router.push("/login");
         }}
         aria-label="Log out"
         title="Log out"

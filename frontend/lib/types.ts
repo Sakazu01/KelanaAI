@@ -2,7 +2,7 @@ export type User = {
   id: number;
   name: string | null;
   email: string;
-  total_trips?: number;
+  traveller_type?: "foreign" | "domestic" | null;
   created_at?: string;
 };
 

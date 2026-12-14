@@ -1,18 +1,6 @@
 import Link from "next/link";
 import type { Trip } from "@/lib/types";
-
-// Same destination keys the homepage hero uses, so a trip card and the
-// planner form always agree on what a destination "looks like".
-const FLAGS: Record<string, string> = {
-  japan: "🇯🇵",
-  indonesia: "🇮🇩",
-  singapore: "🇸🇬",
-  thailand: "🇹🇭",
-  korea: "🇰🇷",
-  malaysia: "🇲🇾",
-  france: "🇫🇷",
-  usa: "🇺🇸",
-};
+import { formatUsd } from "@/lib/trips";
 
 const CATEGORY_STYLE: Record<string, string> = {
   backpacker: "border-sky-400/30 bg-sky-400/10 text-sky-800",
@@ -21,7 +9,6 @@ const CATEGORY_STYLE: Record<string, string> = {
 };
 
 export default function TripCard({ trip }: { trip: Trip }) {
-  const flag = FLAGS[trip.destination.trim().toLowerCase()] ?? "🌍";
   const categoryStyle =
     CATEGORY_STYLE[trip.category.trim().toLowerCase()] ??
     "border-line bg-panel text-mist";
@@ -29,7 +16,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
   return (
     <Link
       href={`/trips/${trip.id}`}
-      className="block overflow-hidden rounded-xl border border-line bg-panel/50 transition hover:border-signal/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
+      className="rise block overflow-hidden rounded-xl border border-line bg-panel/50 transition duration-300 hover:-translate-y-1 hover:border-signal/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal"
     >
       <div className="flex items-start justify-between gap-4 p-6 sm:p-7">
         <div>
@@ -37,12 +24,12 @@ export default function TripCard({ trip }: { trip: Trip }) {
             {trip.days} {trip.days === 1 ? "day" : "days"} · {trip.travel_season}
           </p>
           <h3 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
-            <span aria-hidden className="mr-2">{flag}</span>
+            <span aria-hidden className="mr-2">📍</span>
             {trip.destination}
           </h3>
         </div>
         <p className="whitespace-nowrap font-board text-lg font-semibold tabular-nums text-signal">
-          USD {trip.budget.toLocaleString("en-US")}
+          {formatUsd(trip.budget)}
         </p>
       </div>
 

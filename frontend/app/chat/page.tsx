@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import AppRail from "@/components/layout/AppRail";
 import { useAuth } from "@/components/auth/AuthProvider";
+import TravellerChoice from "@/components/auth/TravellerChoice";
 import RequireAuth from "@/components/auth/RequireAuth";
 import ChatSidebar from "@/components/chat/ChatSidebar";
 import { DestinationCards, PhotoFan } from "@/components/landing/Destinations";
@@ -11,8 +12,8 @@ import TripProposalCard from "@/components/chat/TripProposalCard";
 import Markdown from "@/components/ui/Markdown";
 import SourceList from "@/components/ui/SourceList";
 import { authFetch } from "@/lib/auth";
-import { CHAT_ID_KEY } from "@/lib/chat";
-import { DRAFT_KEY } from "@/lib/destinations";
+import { CHAT_ID_KEY, clearDraft, readDraft } from "@/lib/chat";
+import { planPrompt } from "@/lib/destinations";
 import { parseTripProposal } from "@/lib/itinerary";
 import type { ConversationMessage, ConversationSummary } from "@/lib/types";
 
@@ -40,27 +41,17 @@ function CopyButton({ text }: { text: string }) {
 }
 
 const SUGGESTIONS = [
-  "What documents do I need for a Japan visa?",
-  "What should I pack for Japan in December?",
+  "How much is the visa on arrival for Indonesia?",
+  "Berapa pungutan bagi wisatawan asing di Bali?",
   "IMEI rules when bringing a phone into Indonesia",
   "3 relaxing days in Bali",
 ];
 // Short labels keep the chips on one row; the full question is what gets sent.
-const CHIPS = ["🛂 Japan visa documents", "🧳 Packing for Japan in December", "📱 Indonesia IMEI rules", "🌴 3 relaxing days in Bali"];
+const CHIPS = ["🛂 Visa on arrival", "🌺 Pungutan turis Bali", "📱 Indonesia IMEI rules", "🌴 3 relaxing days in Bali"];
 
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-/** What a visitor typed in the landing search bar, as a ready-to-send question. */
-function readDraft() {
-  try {
-    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
-    return d ? `Plan a ${d.days}-day trip to ${d.destination} with a budget of USD ${d.budget}` : "";
-  } catch {
-    return ""; // server render, blocked storage or bad JSON
-  }
 }
 
 export default function ChatPage() {
@@ -69,12 +60,9 @@ export default function ChatPage() {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [input, setInput] = useState(readDraft);
-
-  // The draft is in the composer now; drop it once signed in.
-  useEffect(() => {
-    if (user) sessionStorage.removeItem(DRAFT_KEY);
-  }, [user]);
+  const [draft] = useState(readDraft);
+  const [input, setInput] = useState(draft.send ? "" : draft.text);
+  const draftSent = useRef(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   // null = automatic: shown on wide screens once there is something to list.
@@ -92,7 +80,7 @@ export default function ChatPage() {
   // Resume the last-opened conversation on first load (if any).
   useEffect(() => {
     const stored = window.localStorage.getItem(CHAT_ID_KEY);
-    if (!stored) return;
+    if (!stored || draft.send) return; // a waiting question starts its own conversation
     const id = Number(stored);
     authFetch(`/api/v1/conversations/${id}/messages`)
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
@@ -102,7 +90,7 @@ export default function ChatPage() {
         if (rows[0]) setTitle(rows[0].content.slice(0, 60));
       })
       .catch(() => window.localStorage.removeItem(CHAT_ID_KEY));
-  }, []);
+  }, [draft]);
 
   // Auto-scroll to the latest message on open and on every new message.
   useEffect(() => {
@@ -205,6 +193,14 @@ export default function ChatPage() {
     }
   }
 
+  // Send the question typed on the landing page, once, then forget it.
+  useEffect(() => {
+    if (!user || draftSent.current) return;
+    draftSent.current = true;
+    clearDraft();
+    if (draft.send) queueMicrotask(() => void send(draft.text));
+  });
+
   const sidebarProps = {
     conversations,
     activeId: conversationId,
@@ -216,6 +212,13 @@ export default function ChatPage() {
 
   // One composer: centred under the greeting on a new chat, docked at the bottom after.
   const composer = (
+    <>
+    {user && !user.traveller_type && (
+      <div className="mb-3">
+        <p className="mb-2 text-center text-xs text-mist">Who is travelling?</p>
+        <TravellerChoice />
+      </div>
+    )}
     <form
       className="w-full"
       onSubmit={(e) => {
@@ -237,7 +240,7 @@ export default function ChatPage() {
           rows={1}
           maxLength={2000}
           aria-label="Message"
-          placeholder="Try: cheap trip to Kyoto"
+          placeholder="Ask anything, e.g. 3 days in Yogyakarta"
           className="field-sizing-content max-h-40 w-full resize-none bg-transparent px-3 py-2 text-[15px] placeholder:text-white/60 focus:outline-none"
         />
         <button
@@ -250,6 +253,7 @@ export default function ChatPage() {
         </button>
       </div>
     </form>
+    </>
   );
 
   const historyClass =
@@ -296,7 +300,7 @@ export default function ChatPage() {
                     ))}
                   </div>
                   </div>
-                  <DestinationCards onPick={(name) => send(`Plan a 5-day solo trip to ${name} with a budget of USD 1500`)} />
+                  <DestinationCards onPick={(name) => send(planPrompt(name))} />
                 </div>
               ) : (
                 <div className="mx-auto max-w-3xl space-y-8 py-8">
@@ -304,14 +308,14 @@ export default function ChatPage() {
                   {messages.map((m) => {
                     if (m.role === "user") {
                       return (
-                        <article key={m.id} className="ml-auto w-fit max-w-[85%] rounded-3xl bg-deep px-5 py-3">
+                        <article key={m.id} className="rise ml-auto w-fit max-w-[85%] rounded-3xl bg-deep px-5 py-3">
                           <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</p>
                         </article>
                       );
                     }
                     const { proposal, cleaned } = parseTripProposal(m.content);
                     return (
-                      <article key={m.id}>
+                      <article key={m.id} className="rise">
                         <Markdown>{cleaned}</Markdown>
 
                         {proposal && <TripProposalCard proposal={proposal} messageId={m.id} />}

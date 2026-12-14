@@ -1,5 +1,7 @@
 """Request bodies. Every limit on user input lives here."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_MESSAGE_CHARS = 2000
@@ -32,8 +34,12 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=1000)
 
 
+class ProfileUpdateRequest(BaseModel):
+    traveller_type: Literal["foreign", "domestic"]
+
+
 class TripFields(BaseModel):
-    """The facts a trip is built from, whether typed in the form or agreed in chat."""
+    """The facts a trip is built from, as agreed in chat."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -44,16 +50,8 @@ class TripFields(BaseModel):
     travel_month: str = Field(default="", max_length=20)
 
 
-class TripRequest(TripFields):
-    currency: str = Field(max_length=3)
-
-
 class TripFromMessageRequest(BaseModel):
     message_id: int
-
-
-class BudgetUpdateRequest(BaseModel):
-    budget: float = Field(gt=0, le=1_000_000)
 
 
 class ConversationCreateRequest(BaseModel):

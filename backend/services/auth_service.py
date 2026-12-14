@@ -7,6 +7,7 @@ import bcrypt
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
@@ -59,6 +60,7 @@ class CurrentUser:
     id: int
     email: str
     name: str | None
+    traveller_type: str | None = None
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
@@ -72,13 +74,13 @@ def get_current_user(
 
     db = SessionLocal()
     try:
-        row = db.query(User.id, User.email, User.name).filter(User.id == user_id).first()
+        row = db.query(User.id, User.email, User.name, User.traveller_type).filter(User.id == user_id).first()
     finally:
         db.close()
 
     if row is None:
         raise HTTPException(status_code=401, detail="User no longer exists")
-    return CurrentUser(id=row.id, email=row.email, name=row.name)
+    return CurrentUser(id=row.id, email=row.email, name=row.name, traveller_type=row.traveller_type)
 
 def get_owned_trip(trip_id: int, current_user_id: int, db: Session) -> Trip:
     trip = db.query(Trip).filter(Trip.id == trip_id).first()
@@ -104,7 +106,11 @@ def register_user(db: Session, name: str, email: str, password: str) -> User:
         hashed_password=hash_password(password),
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:  # same email registered between the check and here
+        db.rollback()
+        raise ValueError("Email already registered") from exc
     db.refresh(user)
     return user
 

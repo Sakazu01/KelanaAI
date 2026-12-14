@@ -1,48 +1,56 @@
-/** Unsplash photos shared by the landing page and the empty chat screen. */
+/** Indonesian places for the landing page and chat. Photos: Wikimedia Commons, credited as licensed. */
 export const DESTINATIONS = [
-  {
-    name: "Kyoto",
-    blurb: "Old streets, temples and tea houses.",
-    photo: "photo-1493976040374-85c8e12f0c0e",
-  },
   {
     name: "Bali",
     blurb: "Lake temples, rice terraces and beaches.",
-    photo: "photo-1537996194471-e657df975ab4",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Brantan_Bali_Pura-Ulun-Danu-Bratan-01.jpg/960px-Brantan_Bali_Pura-Ulun-Danu-Bratan-01.jpg",
+    credit: "CEphoto, Uwe Aranas · CC BY-SA 3.0",
+    aliases: [] as string[],
   },
   {
-    name: "Krabi",
-    blurb: "Longtail boats between limestone cliffs.",
-    photo: "photo-1552465011-b4e21bf6e79a",
+    name: "Yogyakarta",
+    blurb: "Temples, batik and royal Javanese culture.",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Yogyakarta_Indonesia_Prambanan-temple-complex-02.jpg/960px-Yogyakarta_Indonesia_Prambanan-temple-complex-02.jpg",
+    credit: "CEphoto, Uwe Aranas · CC BY-SA 3.0",
+    aliases: ["jogja", "yogya"] as string[],
   },
   {
-    name: "Paris",
-    blurb: "Museums by day, the Seine by night.",
-    photo: "photo-1502602898657-3e91760cbb34",
+    name: "Bromo",
+    blurb: "Sunrise over a smoking volcano.",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Gunung_Bromo_sunrise_-_Indonesia.jpg/960px-Gunung_Bromo_sunrise_-_Indonesia.jpg",
+    credit: "Thomas Fuhrmann · CC BY-SA 4.0",
+    aliases: [] as string[],
   },
   {
-    name: "Seoul",
-    blurb: "Night markets, palaces and neon streets.",
-    photo: "photo-1538485399081-7191377e8241",
+    name: "Raja Ampat",
+    blurb: "Karst islands and coral reefs.",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Piaynemo%2C_Raja_Ampat_%2831683906917%29.jpg/960px-Piaynemo%2C_Raja_Ampat_%2831683906917%29.jpg",
+    credit: "Peter Harris · CC0",
+    aliases: [] as string[],
   },
   {
-    name: "Singapore",
-    blurb: "Gardens, hawker food and Marina Bay.",
-    photo: "photo-1565967511849-76a60a516170",
+    name: "Labuan Bajo",
+    blurb: "Boats to Komodo and Padar Island.",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Padar_Island%2C_Komodo_National_Park%2C_Indonesia%2C_20250822_0929_2659.jpg/960px-Padar_Island%2C_Komodo_National_Park%2C_Indonesia%2C_20250822_0929_2659.jpg",
+    credit: "Jakub Hałun · CC BY 4.0",
+    aliases: ["komodo"] as string[],
+  },
+  {
+    name: "Danau Toba",
+    blurb: "A crater lake with an island in the middle.",
+    photo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Lake_Toba_%26_Samosir_Island_01.JPG/960px-Lake_Toba_%26_Samosir_Island_01.JPG",
+    credit: "Christian Advs Sltg · CC BY-SA 3.0",
+    aliases: ["lake toba"] as string[],
   },
 ];
 
-export const photoUrl = (id: string, w: number, h: number) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${h}&q=70`;
+export const planPrompt = (place: string) => `Plan a 5-day trip to ${place}`;
 
-/** The destination named most recently; "Japan" counts as Kyoto. */
+/** The destination named most recently, by its name or a common alias. */
 export function findDestination(texts: string[]) {
   for (let i = texts.length - 1; i >= 0; i--) {
-    const text = texts[i].toLowerCase().replace("japan", "kyoto");
-    const found = DESTINATIONS.find((d) => text.includes(d.name.toLowerCase()));
+    const text = texts[i].toLowerCase();
+    const found = DESTINATIONS.find((d) => [d.name.toLowerCase(), ...d.aliases].some((word) => text.includes(word)));
     if (found) return found;
   }
 }
-
-/** sessionStorage key: the search a visitor typed before signing up. */
-export const DRAFT_KEY = "kelana_trip_draft";

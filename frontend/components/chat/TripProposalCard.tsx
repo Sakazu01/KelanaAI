@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { saveTripFromMessage } from "@/lib/trips";
+import { formatUsd, saveTripFromMessage } from "@/lib/trips";
 import type { TripProposal } from "@/lib/types";
 
 type State =
@@ -31,7 +31,7 @@ export default function TripProposalCard({ proposal, messageId }: Props) {
 
   const summary = `${proposal.destination} · ${proposal.days} ${
     proposal.days === 1 ? "day" : "days"
-  } · USD ${proposal.budget.toLocaleString("en-US")} · ${proposal.travel_style}`;
+  } · ${formatUsd(proposal.budget)} · ${proposal.travel_style}`;
 
   return (
     <div className="mt-3 rounded-xl border border-signal/30 bg-signal/5 px-5 py-4">

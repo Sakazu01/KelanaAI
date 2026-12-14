@@ -2,61 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { DRAFT_KEY } from "@/lib/destinations";
+import { saveDraft } from "@/lib/chat";
+import { planPrompt } from "@/lib/destinations";
 import { DestinationCards } from "./Destinations";
 
-const FIELDS = [
-  { name: "destination", label: "Where to", type: "text", placeholder: "Japan, Bali…" },
-  { name: "days", label: "Days", type: "number", placeholder: "5", min: 1, max: 60 },
-  { name: "budget", label: "Budget (USD)", type: "number", placeholder: "1500", min: 50 },
-];
-
-/** Keeps what the visitor asked for, so chat can prefill it after sign-up. */
-function saveDraft(draft: object) {
-  try {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    /* storage blocked - the visitor just retypes after signing up */
-  }
-}
-
-function SearchBar() {
+/** One headline, one question box, destinations underneath. */
+export default function Landing() {
   const router = useRouter();
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    saveDraft(Object.fromEntries(new FormData(event.currentTarget)));
+  /** The question is sent for them as soon as they have an account. */
+  function ask(question: string) {
+    saveDraft(question, true);
     router.push("/register");
   }
 
-  return (
-    <form
-      onSubmit={onSubmit}
-      className="mt-6 grid gap-2 rounded-3xl bg-white p-2 text-left text-paper border border-line shadow-lg shadow-black/5 sm:grid-cols-[2fr_1fr_1.3fr_auto] sm:rounded-full"
-    >
-      {FIELDS.map(({ label, ...input }) => (
-        <label key={input.name} className="min-w-0 px-4 py-1 sm:border-r sm:border-line">
-          <span className="block text-[11px] font-semibold text-mist">{label}</span>
-          <input
-            {...input}
-            required
-            className="w-full bg-transparent text-sm font-medium placeholder:font-normal placeholder:text-mist focus:outline-none"
-          />
-        </label>
-      ))}
-      <button
-        type="submit"
-        className="rounded-full bg-[#151515] px-7 py-3 text-sm font-semibold text-white transition hover:bg-black/80"
-      >
-        Plan my trip
-      </button>
-    </form>
-  );
-}
-
-/** One focal point: headline and search, destinations underneath. */
-export default function Landing() {
-  const router = useRouter();
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = String(new FormData(event.currentTarget).get("question")).trim();
+    if (question) ask(question);
+  }
 
   return (
     <section className="mx-auto flex min-h-svh max-w-6xl flex-col justify-center px-4 pb-6 pt-28 text-center sm:px-8">
@@ -65,19 +29,30 @@ export default function Landing() {
           Plan smarter. Travel better.
         </h1>
         <p className="rise mx-auto mt-4 max-w-md text-base leading-relaxed text-paper/80 [--delay:100ms]">
-          Say where, how long and what you can spend. You get a day-by-day plan.
+          Ask about visas and local rules, or tell us the trip you have in mind.
         </p>
-        <div className="rise mt-4 [--delay:200ms]">
-          <SearchBar />
-        </div>
+        <form
+          onSubmit={onSubmit}
+          className="rise mt-6 flex flex-col gap-2 rounded-3xl border border-line bg-white p-2 shadow-lg shadow-black/5 [--delay:200ms] sm:flex-row sm:rounded-full"
+        >
+          <input
+            name="question"
+            required
+            maxLength={2000}
+            aria-label="Your question"
+            placeholder="3 days in Yogyakarta, temples and local food"
+            className="min-w-0 flex-1 bg-transparent px-4 py-2 text-sm font-medium placeholder:font-normal placeholder:text-mist focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-full bg-[#151515] px-7 py-3 text-sm font-semibold text-white transition hover:bg-black/80"
+          >
+            Plan my trip
+          </button>
+        </form>
       </div>
 
-      <DestinationCards
-        onPick={(destination) => {
-          saveDraft({ destination, days: 5, budget: 1500 });
-          router.push("/register");
-        }}
-      />
+      <DestinationCards onPick={(destination) => ask(planPrompt(destination))} />
     </section>
   );
 }

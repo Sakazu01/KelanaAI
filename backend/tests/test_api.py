@@ -6,7 +6,6 @@ throwaway file under the OS temp dir before the app is imported, and the file
 is deleted when the module finishes.
 
 Not covered here (needs live AWS credentials / spends Bedrock tokens):
-  - POST /api/v1/trips/{id}/generate
   - POST /api/v1/conversations/{id}/messages
 """
 
@@ -32,6 +31,8 @@ database.SessionLocal.configure(bind=database.engine)
 
 import main  # noqa: E402  - runs init_db() against the patched engine
 from fastapi.testclient import TestClient  # noqa: E402
+from schemas.requests import TripFields  # noqa: E402
+from services.trip_service import new_trip  # noqa: E402
 
 # The suite registers dozens of accounts per run from one client; the rate
 # limiter is exercised on its own in test_register_is_rate_limited.
@@ -60,20 +61,15 @@ def register(name="Traveller"):
 
 
 def make_trip(headers, budget=500, days=5):
-    r = client.post(
-        "/api/v1/trips",
-        headers=headers,
-        json={
-            "destination": "japan",
-            "days": days,
-            "budget": budget,
-            "currency": "USD",
-            "travel_month": "December",
-            "travel_style": "Solo",
-        },
-    )
-    assert r.status_code == 200, r.text
-    return r.json()
+    """A saved trip, stored directly: the app itself only creates them from a chat reply."""
+    fields = TripFields(destination="Bali", days=days, budget=budget, travel_month="December", travel_style="Solo")
+    db = database.SessionLocal()
+    trip = new_trip(client.get("/api/v1/auth/me", headers=headers).json()["id"], fields)
+    db.add(trip)
+    db.commit()
+    db.refresh(trip)
+    db.close()
+    return {"id": trip.id, "category": trip.category, "travel_season": trip.travel_season}
 
 
 class Auth(unittest.TestCase):
@@ -81,7 +77,6 @@ class Auth(unittest.TestCase):
         email, headers = register("Alice")
         body = client.get("/api/v1/auth/me", headers=headers).json()
         self.assertEqual(body["email"], email)
-        self.assertEqual(body["total_trips"], 0)
         self.assertIn("created_at", body)
 
     def test_duplicate_email_conflicts(self):
@@ -111,6 +106,11 @@ class Auth(unittest.TestCase):
         email, _ = register()
         r = client.post("/api/v1/auth/login", json={"email": email, "password": "nope"})
         self.assertEqual(r.status_code, 401)
+
+    def test_sql_injection_is_just_a_wrong_password(self):
+        email, _ = register()
+        for attempt in ({"email": email, "password": "' OR '1'='1"}, {"email": f"{email}' --", "password": "x"}):
+            self.assertIn(client.post("/api/v1/auth/login", json=attempt).status_code, (401, 422), attempt)
 
     def test_login_unknown_email(self):
         r = client.post(
@@ -169,13 +169,6 @@ class Trips(unittest.TestCase):
     def test_missing_trip_is_404(self):
         _, h = register()
         self.assertEqual(client.get("/api/v1/trips/99999999", headers=h).status_code, 404)
-
-    def test_update_budget_recalculates_category(self):
-        _, h = register()
-        trip = make_trip(h, budget=500)  # Backpacker
-        r = client.put(f"/api/v1/trips/{trip['id']}", headers=h, json={"budget": 5000})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["category"], "Luxury")
 
     def test_delete_is_owner_only(self):
         _, a = register("A")
@@ -241,12 +234,6 @@ class Conversations(unittest.TestCase):
         cid = client.post("/api/v1/conversations", headers=a, json={}).json()["conversation_id"]
         self.assertEqual(client.delete(f"/api/v1/conversations/{cid}", headers=b).status_code, 403)
         self.assertEqual(client.delete("/api/v1/conversations/99999999", headers=a).status_code, 404)
-
-
-class RemovedRoutes(unittest.TestCase):
-    def test_old_assistant_routes_are_gone(self):
-        self.assertEqual(client.post("/api/v1/assistant", json={"question": "hi"}).status_code, 404)
-        self.assertEqual(client.post("/api/v1/ask", json={"question": "hi"}).status_code, 404)
 
 
 if __name__ == "__main__":

@@ -68,4 +68,4 @@ def send(
 ):
     """Answer one message; the question and reply are saved together."""
     conversation = get_owned_conversation(conversation_id, current_user.id, db)
-    return message_out(send_message(db, conversation, payload.content))
+    return message_out(send_message(db, conversation, payload.content, current_user.traveller_type))

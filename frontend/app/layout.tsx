@@ -18,7 +18,7 @@ const dmSans = DM_Sans({
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://kelana-ai-ashy.vercel.app";
 const DESCRIPTION =
-  "Say where you're going and what you can spend. KelanaAI writes the day-by-day plan: morning, afternoon, and evening.";
+  "Travel in Indonesia: visa, customs and local rules with sources, plus a day-by-day trip plan.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

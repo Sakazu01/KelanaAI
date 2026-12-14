@@ -21,8 +21,13 @@ class DistinctSources(unittest.TestCase):
 
 class SystemPrompt(unittest.TestCase):
     def test_contract_markers_present(self):
+        prompt = cs.system_prompt(["Plan 2 days in Bali"])
         for marker in ("```trip", "destination", "days", "budget", "travel_style", "travel_month", "<dokumen>"):
-            self.assertIn(marker, cs.CONVERSATION_SYSTEM)
+            self.assertIn(marker, prompt)
+
+    def test_planning_rules_only_once_a_trip_is_mentioned(self):
+        self.assertNotIn("```trip", cs.system_prompt(["How long can I stay visa free?"]))
+        self.assertIn("```trip", cs.system_prompt(["rencana ke Bromo", "3"]))
 
 
 class TripBlock(unittest.TestCase):

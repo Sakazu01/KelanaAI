@@ -1,12 +1,11 @@
 import Image from "next/image";
-import { DESTINATIONS, findDestination, photoUrl } from "@/lib/destinations";
+import { DESTINATIONS, findDestination, planPrompt } from "@/lib/destinations";
 import ItineraryDays from "@/components/trip/ItineraryDays";
 import { parseItinerary, type Day } from "@/lib/itinerary";
 
-const planFor = (place: string) => `Plan a 5-day solo trip to ${place} with a budget of USD 1500`;
 
 const ASKS = [
-  ["📅 5-day plan", planFor],
+  ["📅 5-day plan", planPrompt],
   ["🧳 What to pack", (p: string) => `What should I pack for ${p}?`],
   ["🍜 Local food", (p: string) => `What food should I try in ${p}?`],
   ["🛂 Entry rules", (p: string) => `What documents do I need to visit ${p}?`],
@@ -33,7 +32,7 @@ export default function PlacePanel({
         <>
           <Image
             key={place.photo}
-            src={photoUrl(place.photo, 800, 600)}
+            src={place.photo}
             alt={place.name}
             width={800}
             height={600}
@@ -72,11 +71,11 @@ export default function PlacePanel({
           <button
             key={d.name}
             type="button"
-            onClick={() => onAsk(planFor(d.name))}
+            onClick={() => onAsk(planPrompt(d.name))}
             className="group relative shrink-0 overflow-hidden rounded-xl text-left"
           >
             <Image
-              src={photoUrl(d.photo, 320, 220)}
+              src={d.photo}
               alt=""
               width={320}
               height={220}

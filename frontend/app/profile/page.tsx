@@ -7,9 +7,11 @@ import Board from "@/components/ui/Board";
 import Nav from "@/components/layout/Nav";
 import { authFetch } from "@/lib/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
+import TravellerChoice from "@/components/auth/TravellerChoice";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { API_BASE } from "@/lib/api";
 import type { Trip } from "@/lib/types";
+import { formatUsd } from "@/lib/trips";
 
 type Phase = "loading" | "done" | "error";
 
@@ -74,8 +76,7 @@ export default function ProfilePage() {
     : null;
 
   function onLogout() {
-    logout();
-    router.push("/login");
+    if (logout()) router.push("/login");
   }
 
   return (
@@ -112,6 +113,11 @@ export default function ProfilePage() {
             </div>
           </div>
 
+          <div className="mt-5 rounded-xl border border-line bg-panel/50 p-6 text-center">
+            <p className="mb-3 text-sm text-mist">I am travelling as</p>
+            <TravellerChoice />
+          </div>
+
           {phase === "loading" && (
             <p className="mt-10 rounded-xl border border-dashed border-line px-6 py-10 text-center font-board text-[12px] uppercase tracking-[0.2em] text-mist">
               Loading your travel stats
@@ -142,12 +148,6 @@ export default function ProfilePage() {
                 >
                   Ask the assistant
                 </Link>
-                <Link
-                  href="/plan"
-                  className="rounded-lg border border-signal/50 px-5 py-2.5 font-board text-[12px] font-semibold uppercase tracking-[0.16em] text-signal transition hover:bg-signal hover:text-ink"
-                >
-                  Plan a trip
-                </Link>
               </div>
             </div>
           )}
@@ -156,7 +156,7 @@ export default function ProfilePage() {
             <>
               <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
                 <Board label="Trips planned" value={String(stats.count)} />
-                <Board label="Budget planned" value={`USD ${stats.budget.toLocaleString("en-US")}`} />
+                <Board label="Budget planned" value={formatUsd(stats.budget)} />
                 <Board label="Days planned" value={String(stats.days)} />
                 <Board label="Destinations" value={String(stats.destinations)} />
               </dl>
@@ -186,7 +186,7 @@ export default function ProfilePage() {
                           </span>
                         </span>
                         <span className="whitespace-nowrap font-board text-sm font-semibold tabular-nums text-signal">
-                          USD {t.budget.toLocaleString("en-US")}
+                          {formatUsd(t.budget)}
                         </span>
                       </Link>
                     </li>

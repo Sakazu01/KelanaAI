@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useRef } from "react";
-import { DESTINATIONS, photoUrl } from "@/lib/destinations";
+import { DESTINATIONS } from "@/lib/destinations";
 
 // Shared by the landing page and the empty chat screen.
 const TILT = ["-rotate-12 translate-y-3", "-rotate-6 translate-y-1", "z-10", "rotate-6 translate-y-1", "rotate-12 translate-y-3"];
@@ -12,12 +12,12 @@ export function PhotoFan() {
       {DESTINATIONS.slice(0, 5).map(({ name, photo }, i) => (
         <Image
           key={name}
-          src={photoUrl(photo, 200, 260)}
+          src={photo}
           alt=""
           width={200}
           height={260}
           unoptimized
-          className={`-mx-2 h-28 w-20 rounded-2xl border-4 border-white object-cover shadow-lg ${TILT[i]}`}
+          className={`-mx-2 h-20 w-14 sm:h-28 sm:w-20 rounded-2xl border-4 border-white object-cover shadow-lg ${TILT[i]}`}
         />
       ))}
     </div>
@@ -48,17 +48,18 @@ export function DestinationCards({ onPick }: { onPick: (name: string) => void })
           ))}
         </div>
       </div>
-      <div ref={row} className="rise mt-3 flex snap-x gap-4 overflow-x-auto pb-3 [scrollbar-width:none] [--delay:500ms]">
-        {DESTINATIONS.map(({ name, blurb, photo }) => (
+      <div ref={row} className="mt-1 flex snap-x gap-4 overflow-x-auto pb-3 pt-2 [scrollbar-width:none]">
+        {DESTINATIONS.map(({ name, blurb, photo, credit }, i) => (
           <button
             key={name}
             type="button"
             onClick={() => onPick(name)}
-            className="group flex w-72 shrink-0 snap-start flex-col rounded-2xl border border-white/75 bg-white/60 p-1.5 backdrop-blur-md text-left text-paper transition hover:shadow-lg"
+            style={{ animationDelay: `${450 + i * 90}ms` }}
+            className="rise group flex w-64 sm:w-72 shrink-0 snap-start flex-col rounded-2xl border border-white/75 bg-white/60 p-1.5 backdrop-blur-md text-left text-paper transition duration-300 hover:-translate-y-1.5 hover:bg-white/80 hover:shadow-xl"
           >
             <span className="block overflow-hidden rounded-xl">
               <Image
-                src={photoUrl(photo, 480, 300)}
+                src={photo}
                 alt=""
                 width={480}
                 height={300}
@@ -68,10 +69,7 @@ export function DestinationCards({ onPick }: { onPick: (name: string) => void })
             </span>
             <span className="block px-2 pt-2.5 text-sm font-semibold">{name}</span>
             <span className="block flex-1 px-2 pt-1 text-xs leading-relaxed text-mist">{blurb}</span>
-            <span className="flex gap-4 px-2 pb-1.5 pt-2.5 text-xs font-medium">
-              <span>💰 USD 1500</span>
-              <span>📅 5 days</span>
-            </span>
+            <span className="block px-2 pb-1.5 pt-1 text-[10px] text-mist">Photo: {credit}</span>
           </button>
         ))}
       </div>

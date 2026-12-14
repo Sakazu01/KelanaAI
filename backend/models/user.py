@@ -8,4 +8,5 @@ class User(Base):
     name            = Column(String, nullable=True)
     email           = Column(String, nullable=False, unique=True, index=True)
     hashed_password = Column(String, nullable=False)
+    traveller_type  = Column(String(8), nullable=True)  # "foreign" | "domestic"
     created_at      = Column(DateTime, server_default=func.now())

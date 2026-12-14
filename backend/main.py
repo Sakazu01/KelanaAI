@@ -16,7 +16,7 @@ from slowapi.errors import RateLimitExceeded
 
 from database import init_db
 from rate_limit import limiter
-from routers import auth, conversations, reference, trips
+from routers import auth, conversations, trips
 
 # Swagger/OpenAPI is on only in local dev (ENV=development). Anywhere else - any
 # deploy - it's off so the public API exposes no endpoint catalog.
@@ -46,7 +46,7 @@ app.add_middleware(
 
 init_db()
 
-for module in (auth, trips, conversations, reference):
+for module in (auth, trips, conversations):
     app.include_router(module.router)
 
 

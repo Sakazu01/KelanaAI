@@ -11,7 +11,9 @@ type AuthContextValue = {
   status: Status;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  /** Asks first; false when the traveller changes their mind. */
+  logout: () => boolean;
+  setTravellerType: (type: NonNullable<User["traveller_type"]>) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -67,9 +69,24 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     await login(email, password);
   }
 
-  function logout() {
+  function signOut() {
     clearToken();
     setUser(null);
+  }
+
+  function logout() {
+    if (!window.confirm("Are you sure you want to log out?")) return false;
+    signOut();
+    return true;
+  }
+
+  async function setTravellerType(type: NonNullable<User["traveller_type"]>) {
+    const response = await authFetch("/api/v1/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ traveller_type: type }),
+    });
+    if (!response.ok) throw new Error("Couldn't save traveller type");
+    setUser((current) => current && { ...current, traveller_type: type });
   }
 
   // Log out after IDLE_LIMIT_MS with no user activity.
@@ -78,7 +95,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(timer);
-      timer = setTimeout(logout, IDLE_LIMIT_MS);
+      timer = setTimeout(signOut, IDLE_LIMIT_MS);
     };
     reset();
     ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -89,7 +106,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, status, login, register, logout }}>
+    <AuthContext.Provider value={{ user, status, login, register, logout, setTravellerType }}>
       {children}
     </AuthContext.Provider>
   );

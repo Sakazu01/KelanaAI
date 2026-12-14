@@ -39,21 +39,5 @@ class RecommendedTransport(unittest.TestCase):
         self.assertEqual(svc.get_recommended_transportation("anything else"), "Flight")
 
 
-class RecommendedPlaces(unittest.TestCase):
-    def test_known_unknown_casing(self):
-        self.assertEqual(len(svc.get_recommended_places("japan")), 3)
-        self.assertEqual(svc.get_recommended_places("  JAPAN "), svc.get_recommended_places("japan"))
-        self.assertEqual(
-            svc.get_recommended_places("narnia"),
-            ["City Center", "Local Market", "Popular Landmark"],
-        )
-
-
-class Lists(unittest.TestCase):
-    def test_static_lists(self):
-        self.assertEqual(svc.get_list_of_category(), ["Backpacker", "Standard", "Luxury"])
-        self.assertEqual(svc.get_list_of_transportation(), ["Bus", "Train", "Flight"])
-
-
 if __name__ == "__main__":
     unittest.main()
