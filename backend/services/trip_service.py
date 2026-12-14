@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 from models.conversation import Message
 from models.trip import Trip
 from schemas.requests import TripFields
-from services.conversation_service import get_owned_conversation, parse_trip_block
+from services.conversation_service import get_owned_conversation
 from services.grounding import source_details
+from services.planner import parse_trip_block
 
 CATEGORIES = ("Backpacker", "Standard", "Luxury")
 TRANSPORT = ("Bus", "Train", "Flight")  # by category, in the same order

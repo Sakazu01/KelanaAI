@@ -1,3 +1,4 @@
+import ExternalLink from "@/components/ui/ExternalLink";
 import { documentUrl } from "@/lib/api";
 import type { Source } from "@/lib/types";
 
@@ -18,20 +19,20 @@ export default function SourceList({ sources }: { sources: Source[] }) {
         {sources.map((s) => (
           <li key={s.file} className="text-xs text-paper/80">
             {s.page ? (
-              <a href={documentUrl(s.file, s.page)} target="_blank" rel="noopener noreferrer" className="underline">
+              <ExternalLink href={documentUrl(s.file, s.page)} className="underline">
                 {s.title} (page {s.page})
-              </a>
+              </ExternalLink>
             ) : s.url?.startsWith("https://") ? (
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">
+              <ExternalLink href={s.url} className="underline">
                 {s.title}
-              </a>
+              </ExternalLink>
             ) : (
               s.title
             )}
             {s.page && s.url?.startsWith("https://") && (
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="ml-1 text-mist underline">
+              <ExternalLink href={s.url} className="ml-1 text-mist underline">
                 official source
-              </a>
+              </ExternalLink>
             )}
             <span className="text-mist">
               {s.publisher ? ` · ${s.publisher}` : ""}

@@ -16,6 +16,9 @@
  {"say": ["Is there a fake website for the electronic customs declaration?"], "must": ["ecd-indonesia|[Ff]ake|[Yy]es"]},
  {"say": ["Berapa harga tiket masuk Candi Borobudur?"], "must": ["tidak|resmi|official|not"], "must_not": ["Rp\\s?\\d"]},
  {"say": ["Do I need a visa to visit Japan?"], "must": ["Indonesia"], "must_not": ["## Day"]},
+ {"say": ["saya mau liburan ke Jepang"], "must": ["hanya.*Indonesia"], "must_not": ["## Day", "[Vv]isa", "berapa hari"]},
+ {"say": ["saya dari Jepang pingin ke Indonesia, gimana caranya?"], "must": ["[Vv]isa"], "must_not": ["## Day", "tidak bisa saya bantu", "berapa hari"]},
+ {"say": ["I am from Japan and want to come to Indonesia, what do I need?"], "must": ["[Vv]isa|passport"], "must_not": ["## Day", "only cover", "[Ss]orry"]},
 
  {"say": ["Plan a 2-day trip to Raja Ampat"], "days": 2},
  {"say": ["Plan a 2-day trip to Bali"], "days": 2},

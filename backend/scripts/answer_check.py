@@ -18,7 +18,8 @@ from types import SimpleNamespace as Message
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from scripts.patiently import patiently  # noqa: E402
-from services.conversation_service import AREAS, compose_reply, known_place, parse_trip_block  # noqa: E402
+from services.conversation_service import compose_reply  # noqa: E402
+from services.planner import AREAS, bold_names, day_numbers, known_place, parse_trip_block  # noqa: E402
 
 CASES = pathlib.Path(__file__).resolve().parents[1] / "data" / "answer_cases.json"
 # a bold label for a meal or a stroll is not an invented place
@@ -30,14 +31,14 @@ def problems(case: dict, reply: str) -> list[str]:
     found = [f"missing {p}" for p in case.get("must", []) if not re.search(p, reply)]
     found += [f"has {p}" for p in case.get("must_not", []) if re.search(p, reply)]
     if days := case.get("days"):
-        headings = [int(n) for n in re.findall(r"^## Day (\d+)", reply, re.M)]
+        headings = day_numbers(reply)
         if headings != list(range(1, days + 1)):
             found.append(f"day headings {headings}, wanted {days}")
         block, _ = parse_trip_block(reply)
         if not block or block.get("days") != days:
             found.append(f"trip block {block}")
-        named = re.findall(r"^- \*\*(.+?)\*\*", reply, re.M)
-        if unknown := [n for n in named if not (known_place(n) or GENERIC.search(n) or n in TOWNS)]:
+        named = bold_names(reply)
+        if unknown := [n for n in named if not (known_place(n) or GENERIC.search(n) or any(n.startswith(t) for t in TOWNS))]:
             found.append(f"places not in data/places.json: {unknown}")
         places = [p for p in map(known_place, named) if p]
         if len(places) != len(set(places)):

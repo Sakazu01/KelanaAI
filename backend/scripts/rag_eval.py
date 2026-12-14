@@ -14,7 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from scripts.patiently import patiently  # noqa: E402
 from services.bedrock_service import ask_conversation  # noqa: E402
-from services.conversation_service import system_prompt  # noqa: E402
+from services.conversation_service import CONVERSATION_SYSTEM  # noqa: E402
 from services.grounding import format_documents  # noqa: E402
 from services.rag_service import retrieve_passages  # noqa: E402  - errors must surface here
 
@@ -42,7 +42,7 @@ def main(with_answers: bool) -> None:
                          f" ({'out of documents' if not q['source'] else 'in documents'})")
         if with_answers:
             prompt = f"{format_documents(passages)}\n\n{q['question']}"
-            rag = patiently(lambda: ask_conversation([{"role": "user", "content": prompt}], context=system_prompt(False)))
+            rag = patiently(lambda: ask_conversation([{"role": "user", "content": prompt}], context=CONVERSATION_SYSTEM))
             alone = patiently(lambda: ask_conversation([{"role": "user", "content": q["question"]}]))
             answers.append(
                 f"\n## {q['question']}\n\n**Expected:** {q['expected']}\n\n"

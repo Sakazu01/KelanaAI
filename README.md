@@ -30,7 +30,12 @@ Berjalan sama di Windows, macOS, dan Linux.
   pemiliknya.
 * **Asisten** (`/chat`): satu percakapan chat dengan memori (seluruh riwayat
   dikirim tiap giliran) plus grounding ke dokumen di `backend/data/documents`. Jawaban dirender
-  sebagai markdown, ada tombol salin, dan menampilkan dokumen sumber.
+  sebagai markdown, ada tombol salin, dan menampilkan dokumen sumber; PDF terbuka
+  di halaman yang dipakai.
+* **Khusus Indonesia**: perjalanan ke luar negeri ditolak; datang ke Indonesia dari
+  negara mana pun dijawab (visa, syarat masuk, cara datang).
+* **Rencana perjalanan**: tempat diambil dari `backend/data/places.json`, tiap
+  tempat punya tautan Google Maps.
 * **Chat ke trip**: saat asisten mengusulkan rencana konkret, muncul kartu
   "Save as trip" yang membuat row `Trip` + itinerary tanpa mengetik ulang.
 * **Sidebar percakapan**: daftar semua percakapan lama, ganti-ganti percakapan,
